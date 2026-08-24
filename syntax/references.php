@@ -52,7 +52,7 @@ class syntax_plugin_bibliography_references extends SyntaxPlugin
         return [
             'citation' => $result['citation'],
             'note' => $citation->note(),
-            'preview' => $this->linkify(strip_tags($result['bibliography'])),
+            'preview' => $this->preview($result['bibliography']),
         ];
     }
 
@@ -75,6 +75,18 @@ class syntax_plugin_bibliography_references extends SyntaxPlugin
         $renderer->doc .= '</span>';
 
         return true;
+    }
+
+    private function preview(string $html): string
+    {
+        // Citeproc emits entities; decode before linkify escapes plain text.
+        $text = html_entity_decode(
+            strip_tags($html),
+            ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE,
+            'UTF-8',
+        );
+
+        return $this->linkify($text);
     }
 
     private function linkify(string $text): string

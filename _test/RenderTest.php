@@ -17,6 +17,14 @@ class RenderTest extends DokuWikiTest
 {
     protected $pluginsEnabled = ['bibliography'];
 
+    public function testPreviewDecodesEntities(): void
+    {
+        $plugin = new \syntax_plugin_bibliography_references();
+        $method = (new ReflectionClass($plugin))->getMethod('preview');
+
+        $this->assertSame('Gyger &amp; Englund', $method->invoke($plugin, 'Gyger &#38; Englund'));
+    }
+
     public function testCitationPage(): void
     {
         require_once __DIR__ . '/../vendor/autoload.php';
