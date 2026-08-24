@@ -1,0 +1,14 @@
+#plugin__bibliography_source_editor .bibliography-jsoneditor {
+    height: 16rem;
+    max-width: 100%;
+    width: 28rem;
+}
+
+#plugin__bibliography_source_editor .bibliography-jsoneditor table,
+#plugin__bibliography_source_editor .bibliography-jsoneditor tr,
+#plugin__bibliography_source_editor .bibliography-jsoneditor th,
+#plugin__bibliography_source_editor .bibliography-jsoneditor td,
+#plugin__bibliography_source_editor .bibliography-jsoneditor tbody {
+    border: 0;
+    margin: 0;
+}

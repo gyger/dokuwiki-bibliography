@@ -88,7 +88,8 @@ final class SourceEditor
         $html .= '</select></td>';
         $html .= '<td><input' . $required . ' type="text" name="' . $base . '[source_name]" value="';
         $html .= hsc($source['source_name']) . '"></td>';
-        $html .= '<td><textarea' . $required . ' name="' . $base . '[access_data]" cols="45" rows="8">';
+        $html .= '<td><textarea class="bibliography-config"' . $required;
+        $html .= ' name="' . $base . '[access_data]" cols="45" rows="8">';
         $html .= hsc($source['access_data']) . '</textarea></td>';
         $html .= '<td><input type="checkbox" name="' . $base . '[enabled]" value="1"' . $checked . '></td></tr>';
 
