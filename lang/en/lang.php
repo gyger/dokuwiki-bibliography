@@ -7,6 +7,7 @@
 
 // menu entry for admin plugins
 $lang['menu'] = 'Manage bibliography data sources';
+$lang['admin_title'] = 'Bibliography data sources';
 
 // custom language strings for the plugin
 $lang['tab_edit']   = 'Manage sources';
@@ -17,5 +18,14 @@ $lang['source_name'] = 'Name of data source';
 $lang['source_conf'] = 'Configuration';
 $lang['source_enabled'] = 'Source enabled';
 $lang['source_manage'] = 'Manage source';
+$lang['save_sources'] = 'Save sources';
+$lang['sources_saved'] = 'Bibliography sources saved.';
+$lang['invalid_token'] = 'The security token is invalid.';
+$lang['source_name_required'] = 'Each source needs a name.';
+$lang['invalid_source'] = 'The source identifier is invalid.';
+$lang['invalid_provider'] = 'The data provider is invalid.';
+$lang['invalid_json'] = 'Source configuration must be a JSON object.';
 
 $lang['Exception no sqlite'] = 'This plugin requires the sqlite plugin. Please install/enable it.';
+$lang['Exception database init'] = 'The bibliography database could not be initialized.';
+$lang['Exception source save'] = 'The bibliography source could not be saved.';

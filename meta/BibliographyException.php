@@ -2,37 +2,17 @@
 
 namespace dokuwiki\plugin\bibliography\meta;
 
-/**
- * Class BibliographyException
- *
- * A translatable exception
- *
- * @package dokuwiki\plugin\bibliography\meta
- */
-class BibliographyException extends \RuntimeException
+use RuntimeException;
+
+final class BibliographyException extends RuntimeException
 {
+    private const TRANSLATION_PREFIX = 'Exception ';
 
-    protected $trans_prefix = 'Exception ';
-
-    /**
-     * BibliographyException constructor.
-     *
-     * @param string $message
-     * @param ...string $vars
-     */
-    public function __construct($message)
+    public function __construct(string $message, mixed ...$values)
     {
-        /** @var \helper_plugin_bibliography $plugin */
         $plugin = plugin_load('helper', 'bibliography_config');
+        $translation = $plugin->getLang(self::TRANSLATION_PREFIX . $message) ?: $message;
 
-        $trans = $plugin->getLang($this->trans_prefix . $message);
-        if (!$trans) $trans = $message;
-
-        $args = func_get_args();
-        array_shift($args);
-
-        $trans = vsprintf($trans, $args);
-
-        parent::__construct($trans, -1, null);
+        parent::__construct(vsprintf($translation, $values), -1);
     }
 }

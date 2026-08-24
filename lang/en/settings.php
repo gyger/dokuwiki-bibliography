@@ -6,4 +6,4 @@
  */
 
 $lang['citation-style']    = 'Choose as default CSL style name for citations and bibliography.';
-$lang['backup-time']       = 'Time to wait until the Datasource is asked for updated data. Is parsed by DateInterval::createFromDateString.';
+$lang['backup-time']       = 'Minimum time between Zotero update checks, for example "5 minutes".';

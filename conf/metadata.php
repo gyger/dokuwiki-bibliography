@@ -6,5 +6,5 @@
  */
 
 // Citation style 
-$meta['citation-style']    = array('string');
-$meta['backup-time']    = array('string');
+$meta['citation-style'] = ['string'];
+$meta['backup-time'] = ['string'];

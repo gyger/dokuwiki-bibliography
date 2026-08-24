@@ -1,139 +1,128 @@
 <?php
+
 namespace dokuwiki\plugin\bibliography\meta\data;
 
 use dokuwiki\Form\Form;
+use InvalidArgumentException;
 
-
-/**
- * Class SourceEditor
- *
- * Provides the editing interface for Bibliography Sources in the Backend.
- * 
- * This is obviously just copied from the Struct Plugin to big extend.
- *
- * @package dokuwiki\plugin\bibliography\meta
- */
-class SourceEditor
+final class SourceEditor
 {
+    private const NEW_ID = 'new';
 
-    /** @var \DokuWiki_Plugin  */
-    protected $db;
+    private Library $library;
+    private $lang;
 
-    /** @var \DokuWiki_Plugin  */
-    protected $hlp;
-
-    /**
-     * SourceEditor constructor.
-     */
     public function __construct()
     {
-        $this->db = Library::getInstance()->sqlite;
-        $this->hlp = plugin_load('helper', 'bibliography_config');
+        $this->library = Library::getInstance();
+        $this->lang = plugin_load('helper', 'bibliography_config');
     }
 
-    /**
-     * Returns the Admin Form to edit the sources
-     *
-     * @return string the HTML for the editor form
-     */
-    public function getEditor()
+    public function getEditor(): string
     {
-        $form = new Form(array('method' => 'POST', 'id' => 'plugin__bibliography_source_editor'));
+        $form = new Form(['id' => 'plugin__bibliography_source_editor']);
         $form->setHiddenField('do', 'admin');
         $form->setHiddenField('page', 'bibliography_datasource');
-        $form->addHTML('<table class="inline">');
-        $form->addHTML("<tr>
-            <th>{$this->hlp->getLang('source_type')}</th>
-            <th>{$this->hlp->getLang('source_name')}</th>
-            <th>{$this->hlp->getLang('source_conf')}</th>
-            <th>{$this->hlp->getLang('source_enabled')}</th>
-            <th>{$this->hlp->getLang('source_manage')}</th>
-        </tr>");
+        $form->addHTML('<table class="inline"><thead><tr>');
 
-        foreach (DataLoader::get_datasources() as $row) {
-            $form->addHTML($this->adminSourceEntry($row['id'], 
-                                                   $row['source_name'], 
-                                                   $row['data_provider_type'], 
-                                                   $row['access_data'],
-                                                   $row['enabled'],
-                                                   $row['last_modified'],
-                                                   $row['last_updated']
-                                                  ));
+        foreach (['source_type', 'source_name', 'source_conf', 'source_enabled'] as $label) {
+            $form->addHTML('<th>' . hsc($this->lang->getLang($label)) . '</th>');
         }
 
-        // FIXME new one needs to be added dynamically, this is just for testing
-//        $form->addHTML($this->adminColumn('new1', new Column($this->schema->getMaxsort() + 10, new Text()), 'new'));
+        $form->addHTML('</tr></thead><tbody>');
+        foreach (DataLoader::getDatasources() as $source) {
+            $form->addHTML($this->row((string) $source['id'], $source));
+        }
 
-        $form->addHTML('</table>');
+        $form->addHTML($this->row(self::NEW_ID, [
+            'source_name' => '',
+            'dataprovider_type' => 'zotero',
+            'access_data' => '{}',
+            'enabled' => 1,
+        ]));
+        $form->addHTML('</tbody></table>');
+        $form->addButton('bibliography_save', $this->lang->getLang('save_sources'));
 
-        $form->addButton('save', 'Save')->attr('type', 'submit');
-        return $form->toHTML() . $this->initJSONEditor();
+        return $form->toHTML();
     }
 
-    /**
-     * Gives the code to attach the JSON editor to the config field
-     *
-     * We do not use the "normal" way, because this is rarely used code and there's no need to always load it.
-     * @return string
-     */
-    protected function initJSONEditor()
+    /** @param array<string, array<string, mixed>> $sources */
+    public function save(array $sources): void
     {
-        $html = '';
-        $html .= '<link href="' . DOKU_BASE . 'lib/plugins/bibliography/vendor/jsoneditor/jsoneditor.min.css" rel="stylesheet" type="text/css">';
-        $html .= '<link href="' . DOKU_BASE . 'lib/plugins/bibliography/vendor/jsoneditor/setup.css" rel="stylesheet" type="text/css">';
-        $html .= '<script src="' . DOKU_BASE . 'lib/plugins/bibliography/vendor/jsoneditor/jsoneditor-minimalist.min.js" defer="defer"></script>';
-        $html .= '<script src="' . DOKU_BASE . 'lib/plugins/bibliography/vendor/jsoneditor/setup.js" defer="defer"></script>';
+        foreach ($sources as $id => $source) {
+            $data = $this->validate($source);
+            if ($id === self::NEW_ID && $data['source_name'] === '') {
+                continue;
+            }
+
+            if ($data['source_name'] === '') {
+                throw new InvalidArgumentException($this->lang->getLang('source_name_required'));
+            }
+
+            if ($id === self::NEW_ID) {
+                $this->insert($data);
+                continue;
+            }
+
+            if (!ctype_digit((string) $id)) {
+                throw new InvalidArgumentException($this->lang->getLang('invalid_source'));
+            }
+
+            $this->update((int) $id, $data);
+        }
+    }
+
+    /** @param array<string, mixed> $source */
+    private function row(string $id, array $source): string
+    {
+        $base = 'source[' . hsc($id) . ']';
+        $required = $id === self::NEW_ID ? '' : ' required';
+        $html = '<tr><td><select name="' . $base . '[dataprovider_type]">';
+
+        foreach (DataLoader::providerTypes() as $type) {
+            $selected = $source['dataprovider_type'] === $type ? ' selected' : '';
+            $html .= '<option value="' . hsc($type) . '"' . $selected . '>' . hsc($type) . '</option>';
+        }
+
+        $checked = !empty($source['enabled']) ? ' checked' : '';
+        $html .= '</select></td>';
+        $html .= '<td><input' . $required . ' type="text" name="' . $base . '[source_name]" value="';
+        $html .= hsc($source['source_name']) . '"></td>';
+        $html .= '<td><textarea' . $required . ' name="' . $base . '[access_data]" cols="45" rows="8">';
+        $html .= hsc($source['access_data']) . '</textarea></td>';
+        $html .= '<td><input type="checkbox" name="' . $base . '[enabled]" value="1"' . $checked . '></td></tr>';
+
         return $html;
     }
 
-    /**
-     * Returns the HTML to edit a single data-source
-     *
-     * @param string $id
-     * @param string $source_name
-     * @param string $dataprovider_type
-     * @param string $key The key to use in the form
-     * @return string
-     * @todo this should probably be reused for adding new columns via AJAX later?
-     */
-    protected function adminSourceEntry($id, $source_name, $dataprovider_type, $config, $enabled, $last_modified, $last_updated)
+    /** @param array<string, mixed> $source */
+    private function validate(array $source): array
     {
-        $base = 'source[' . $id . ']'; // base name for all fields
-
-        $class = $enabled ? '' : 'disabled';
-
-        $html = "<tr class=\"$class\">";
-
-
-        $types = array_keys(DataLoader::$provider_types);
-        $html .= '<td class="type">';
-        $html .= '<select name="' . $base . '[dataprovider_type]">';
-        foreach ($types as $type) {
-            $selected = ($dataprovider_type == $type) ? 'selected="selected"' : '';
-            $html .= '<option value="' . hsc($type) . '" ' . $selected . '>' . hsc($type) . '</option>';
+        $type = (string) ($source['dataprovider_type'] ?? '');
+        if (!in_array($type, DataLoader::providerTypes(), true)) {
+            throw new InvalidArgumentException($this->lang->getLang('invalid_provider'));
         }
-        $html .= '</select>';
-        $html .= '</td>';
 
-        $html .= '<td class="name">';
-        $html .= '<input type="text" name="' . $base . '[source_name]" value="' . hsc($source_name) . '">';
-        $html .= '</td>';
+        $access = trim((string) ($source['access_data'] ?? ''));
+        if (!is_array(json_decode($access, true))) {
+            throw new InvalidArgumentException($this->lang->getLang('invalid_json'));
+        }
 
-        $html .= '<td class="config">';
-        #$config = json_encode($config, JSON_PRETTY_PRINT);
-        $html .= '<textarea name="' . $base . '[config]" cols="45" rows="10" class="config">' . hsc($config) . '</textarea>';
-        $html .= '</td>';
+        return [
+            'source_name' => trim((string) ($source['source_name'] ?? '')),
+            'dataprovider_type' => $type,
+            'access_data' => $access,
+            'enabled' => isset($source['enabled']) ? 1 : 0,
+        ];
+    }
 
-        $html .= '<td class="enable">';
-        $checked = $enabled ? 'checked="checked"' : '';
-        $html .= '<input type="checkbox" name="' . $base . '[enabled]" value="1" ' . $checked . '>';
-        $html .= '</td>';
+    private function insert(array $source): void
+    {
+        $this->library->saveSource(null, $source);
+    }
 
-        $html .= '<td class="manage">';
-        $html .= '</td>';
-
-        $html .= '</tr>';
-
-        return $html;
+    private function update(int $id, array $source): void
+    {
+        $this->library->saveSource($id, $source);
     }
 }

@@ -5,5 +5,5 @@
  * @author Samuel Gyger <samuel@gyger.tech>
  */
 
-$conf['citation-style']    = 'apa';
-$conf['backup-time']       = '5 minutes';
+$conf['citation-style'] = 'apa';
+$conf['backup-time'] = '5 minutes';

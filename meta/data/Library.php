@@ -1,83 +1,169 @@
 <?php
+
 namespace dokuwiki\plugin\bibliography\meta\data;
 
-use dokuwiki\plugin\bibliography\meta as Plugin;
+use dokuwiki\plugin\bibliography\meta\BibliographyException;
 
-class Library {
+final class Library
+{
+    private const ITEM_COLUMNS = [
+        'refKey',
+        'datasource_id',
+        'datasource_item_id',
+        'csl',
+        'last_modified',
+    ];
 
-  /**
-   * @var SQlite helper from Dokuwiki plugin.
-   */
-  public $sqlite;
+    private $sqlite;
 
-  /**
-   * @var DataLoader
-   */
-  protected $data_loader = NULL;
+    private ?DataLoader $loader = null;
+    private static ?self $instance = null;
 
-  /**
-   * @var Library
-   */
-  private static $instance = NULL;
+    public static function getInstance(): self
+    {
+        if (self::$instance === null) {
+            self::$instance = new self();
+        }
 
-  /**
-   * Get current instance of the Library
-   */
-  public static function getInstance() {
-    if(NULL == self::$instance) {
-      self::$instance = new Library();
+        return self::$instance;
     }
-    return self::$instance;
-   }
 
-  public function __construct(){
-    $this->sqlite = plugin_load('helper', 'sqlite');
+    public function __construct()
+    {
+        $this->sqlite = plugin_load('helper', 'sqlite');
+        if (!$this->sqlite) {
+            throw new BibliographyException('no sqlite');
+        }
 
-    if(!$this->sqlite) {
-      throw new Plugin\BibliographyException('no sqlite');
+        if (!$this->sqlite->init('bibliography', DOKU_PLUGIN . 'bibliography/db/')) {
+            throw new BibliographyException('database init');
+        }
     }
-    
-    if(!$this->sqlite->init('bibliography', DOKU_PLUGIN.'bibliography/db/')){
-      return;
+
+    /** @return array<string, mixed>|false */
+    public function getEntry(string $key, LoadMode $mode = LoadMode::Remote): array|false
+    {
+        $result = $this->sqlite->query(
+            'SELECT id, refKey, datasource_id, csl FROM items WHERE refKey = ?',
+            $key,
+        );
+        $entry = $this->sqlite->res2row($result);
+        $this->sqlite->res_close($result);
+
+        if ($entry || $mode === LoadMode::Local) {
+            return $entry;
+        }
+
+        if ($this->loader === null) {
+            $helper = plugin_load('helper', 'bibliography_config');
+            $this->loader = new DataLoader($helper->getConf('backup-time'));
+        }
+
+        return $this->loader->lookupKey($key) ?: false;
     }
-  }
-  
-  /**
-   * Returns the first entry found for the $refKey.
-   * 
-   * @param $refKey The refKey for the entry in the database.
-   * @return associative array with the resulting set.  Only returns the first item found. Returns false if not found.
-   */
-  public function getEntry($refKey, $automatic_load=TRUE) {
-    //FIXME Join and directly load last-modified
-    $res = $this->sqlite->query("SELECT id, refKey, datasource_id, csl FROM items WHERE refKey == ?", $refKey);
 
-    $entry = $this->sqlite->res2row($res);
-    $this->sqlite->res_close($res);
+    /** @return list<array<string, mixed>> */
+    public function sources(SourceScope $scope): array
+    {
+        $where = $scope === SourceScope::Enabled ? ' WHERE enabled = 1' : '';
+        $result = $this->sqlite->query(
+            'SELECT id, source_name, dataprovider_type, enabled, access_data, last_modified, last_updated '
+            . 'FROM datasources' . $where . ' ORDER BY source_name'
+        );
+        $sources = $this->sqlite->res2arr($result);
+        $this->sqlite->res_close($result);
 
-    if (!$entry && $automatic_load) {
-      if(NULL == $this->data_loader) {
-        $this->data_loader = new DataLoader();
-      }
-      $entry = $this->data_loader->lookupKey($refKey);
+        return $sources;
     }
-    return $entry;
-  }
 
-  public function sqlite_storeEntry($table, $entry) {
-    $keys = join(',', array_keys($entry));
-    $vals = join(',', array_fill(0,count($entry),'?'));
+    /** @param array<string, mixed> $source */
+    public function saveSource(?int $id, array $source): void
+    {
+        $values = [
+            $source['source_name'],
+            $source['dataprovider_type'],
+            $source['access_data'],
+            $source['enabled'],
+        ];
 
-    $sql = "INSERT OR REPLACE INTO $table ($keys) VALUES ($vals)";
-    return $this->sqlite->query($sql, array_values($entry));
-  }
+        if ($id === null) {
+            $result = $this->sqlite->query(
+                'INSERT INTO datasources (source_name, dataprovider_type, access_data, enabled) '
+                . 'VALUES (?, ?, ?, ?)',
+                $values,
+            );
+        } else {
+            $values[] = $id;
+            $result = $this->sqlite->query(
+                'UPDATE datasources SET source_name = ?, dataprovider_type = ?, access_data = ?, enabled = ? '
+                . 'WHERE id = ?',
+                $values,
+            );
+        }
 
-  public function sqlite_updateEntry($table, $entry, $where) {
-    foreach ($entry as $key => $value) {
-      $vals[] = "$key = ? \n";
+        if ($result === false) {
+            throw new BibliographyException('source save');
+        }
     }
-    $sql = "UPDATE $table SET " . join(',', $vals). " WHERE $where ";
 
-    return $this->sqlite->query($sql, array_values($entry));
-  }
+    public function touchSource(int $id, int $version): void
+    {
+        $this->sqlite->query(
+            'UPDATE datasources SET last_modified = ?, last_updated = ? WHERE id = ?',
+            [$version, date(DATE_ATOM), $id],
+        );
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return array<string, int>
+     */
+    public function itemVersions(int $sourceId, array $keys): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+
+        $result = $this->sqlite->query(
+            'SELECT last_modified, datasource_item_id FROM items '
+            . 'WHERE datasource_id = ? AND datasource_item_id IN ('
+            . $this->sqlite->quote_and_join($keys, ',') . ')',
+            [$sourceId],
+        );
+
+        $versions = [];
+        while ($row = $this->sqlite->res2row($result)) {
+            $versions[$row['datasource_item_id']] = (int) $row['last_modified'];
+        }
+        $this->sqlite->res_close($result);
+
+        return $versions;
+    }
+
+    /** @param list<string> $keys */
+    public function deleteItems(int $sourceId, array $keys): void
+    {
+        if ($keys === []) {
+            return;
+        }
+
+        $this->sqlite->query(
+            'DELETE FROM items WHERE datasource_id = ? AND datasource_item_id IN ('
+            . $this->sqlite->quote_and_join($keys, ',') . ')',
+            [$sourceId],
+        );
+    }
+
+    /** @param array<string, mixed> $item */
+    public function storeItem(array $item): void
+    {
+        $item = array_intersect_key($item, array_flip(self::ITEM_COLUMNS));
+        $keys = implode(',', array_keys($item));
+        $placeholders = implode(',', array_fill(0, count($item), '?'));
+
+        $this->sqlite->query(
+            "INSERT OR REPLACE INTO items ($keys) VALUES ($placeholders)",
+            array_values($item),
+        );
+    }
 }

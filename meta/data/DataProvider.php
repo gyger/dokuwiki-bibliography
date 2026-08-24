@@ -2,14 +2,10 @@
 
 namespace dokuwiki\plugin\bibliography\meta\data;
 
-abstract class DataProvider{
+abstract class DataProvider
+{
+    public static $provider_name;
 
-  public function __construct($source_id, $authentication_data, $last_modified=null, $last_updated=null){
-  }
-
-  public static $provider_name;
-
-  public function lookupKey($refKey) { 
-  }
+    /** @return array<string, mixed>|false */
+    abstract public function lookupKey(string $refKey): array|false;
 }
-?>

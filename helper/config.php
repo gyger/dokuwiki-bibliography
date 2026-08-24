@@ -1,13 +1,7 @@
-
 <?php
 
-/**
- * DokuWiki Plugin bibliography config (Helper Component)
- *
- * @license MIT
- * @author  Samuel Gyger
- */
+use dokuwiki\Extension\Plugin;
 
-class helper_plugin_bibliography_config extends DokuWiki_Plugin
+class helper_plugin_bibliography_config extends Plugin
 {
 }
