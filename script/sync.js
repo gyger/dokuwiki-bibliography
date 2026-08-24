@@ -1,7 +1,7 @@
 jQuery(function () {
     'use strict';
 
-    const ROOT_SELECTOR = '#plugin__bibliography_source_editor';
+    const ROOT_SELECTOR = '#plugin__bibliography_sync';
     const BUTTON_SELECTOR = '.bibliography-sync';
     const AJAX_CALL = 'plugin_bibliography_sync';
     const START_MODE = 'start';

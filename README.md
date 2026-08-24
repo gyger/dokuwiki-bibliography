@@ -30,8 +30,9 @@ details:
 ```
 
 Omit `collection_id` to use the whole library. Pin Better BibTeX citation
-keys before citing items. Save the source, then select **Sync now**. Large
-imports run in batches and can be resumed after interruption.
+keys before citing items. Save the source, open **Synchronization**, then
+select **Sync now**. Large imports run in batches and can be resumed after
+interruption.
 
 ## Use
 

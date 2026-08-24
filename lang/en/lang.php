@@ -17,6 +17,7 @@ $lang['source_type'] = 'Data provider';
 $lang['source_name'] = 'Name of data source';
 $lang['source_conf'] = 'Configuration';
 $lang['source_enabled'] = 'Source enabled';
+$lang['source_settings'] = 'Data providers';
 $lang['source_manage'] = 'Synchronization';
 $lang['save_sources'] = 'Save sources';
 $lang['sources_saved'] = 'Bibliography sources saved.';

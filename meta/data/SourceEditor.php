@@ -25,9 +25,10 @@ final class SourceEditor
         $form = new Form(['id' => 'plugin__bibliography_source_editor']);
         $form->setHiddenField('do', 'admin');
         $form->setHiddenField('page', 'bibliography_datasource');
+        $form->setHiddenField('section', 'sources');
         $form->addHTML('<table class="inline"><thead><tr>');
 
-        foreach (['source_type', 'source_name', 'source_conf', 'source_enabled', 'source_manage'] as $label) {
+        foreach (['source_type', 'source_name', 'source_conf', 'source_enabled'] as $label) {
             $form->addHTML('<th>' . hsc($this->lang->getLang($label)) . '</th>');
         }
 
@@ -45,6 +46,26 @@ final class SourceEditor
         ]));
         $form->addHTML('</tbody></table>');
         $form->addButton('bibliography_save', $this->lang->getLang('save_sources'));
+
+        return $form->toHTML();
+    }
+
+    public function getSyncEditor(): string
+    {
+        $form = new Form(['id' => 'plugin__bibliography_sync']);
+        $form->addHTML('<table class="inline"><thead><tr>');
+
+        foreach (['source_name', 'source_manage'] as $label) {
+            $form->addHTML('<th>' . hsc($this->lang->getLang($label)) . '</th>');
+        }
+
+        $form->addHTML('</tr></thead><tbody>');
+        foreach (DataLoader::getDatasources() as $source) {
+            $form->addHTML('<tr><td>' . hsc($source['source_name']) . '</td><td>');
+            $form->addHTML($this->syncControl((string) $source['id']));
+            $form->addHTML('</td></tr>');
+        }
+        $form->addHTML('</tbody></table>');
 
         return $form->toHTML();
     }
@@ -98,7 +119,6 @@ final class SourceEditor
         $html .= ' name="' . $base . '[access_data]" cols="45" rows="8">';
         $html .= hsc($source['access_data']) . '</textarea></td>';
         $html .= '<td><input type="checkbox" name="' . $base . '[enabled]" value="1"' . $checked . '></td>';
-        $html .= $this->syncControl($id);
         $html .= '</tr>';
 
         return $html;
@@ -143,10 +163,6 @@ final class SourceEditor
 
     private function syncControl(string $id): string
     {
-        if ($id === self::NEW_ID) {
-            return '<td></td>';
-        }
-
         $job = $this->library->syncJob((int) $id);
         $mode = $job === false ? self::SYNC_START : self::SYNC_STEP;
         $label = $job === false ? 'sync_now' : 'sync_resume';
@@ -158,7 +174,7 @@ final class SourceEditor
             $status = $job['processed'] . '/' . $job['total'];
         }
 
-        $html = '<td><div class="bibliography-sync-controls">';
+        $html = '<div class="bibliography-sync-controls">';
         $html .= '<button type="button" class="bibliography-sync" data-source="' . hsc($id) . '"';
         foreach (['start' => 'sync_now', 'resume' => 'sync_resume', 'syncing' => 'sync_running',
                      'complete' => 'sync_complete', 'failed' => 'sync_failed'] as $attribute => $lang) {
@@ -168,7 +184,7 @@ final class SourceEditor
         $html .= '<progress max="100" value="' . $progress . '"' . ($job === false ? ' hidden' : '') . '>';
         $html .= $progress . '%</progress>';
         $html .= '<span class="bibliography-sync-status" aria-live="polite">' . hsc($status) . '</span>';
-        $html .= '</div></td>';
+        $html .= '</div>';
 
         return $html;
     }

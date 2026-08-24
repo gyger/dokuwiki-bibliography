@@ -105,8 +105,11 @@ class DataProviderTest extends DokuWikiTest
 
             $library->startSync(1, ['ABC123'], 2);
             $html = (new SourceEditor())->getEditor();
-            $this->assertStringContainsString('data-mode="step"', $html);
-            $this->assertStringContainsString('Resume sync', $html);
+            $this->assertStringNotContainsString('bibliography-sync', $html);
+
+            $sync = (new SourceEditor())->getSyncEditor();
+            $this->assertStringContainsString('data-mode="step"', $sync);
+            $this->assertStringContainsString('Resume sync', $sync);
         } finally {
             DataLoader::$provider_types = $previousTypes;
             $instance->setValue(null, $previousInstance);
