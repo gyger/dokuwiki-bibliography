@@ -28,6 +28,18 @@ class ZoteroApiTest extends DokuWikiTest
         $this->assertSame('users/42/items?itemKey=A%26B%2CC%20D', $api->getPath());
     }
 
+    public function testIncludesNativeAndCslData(): void
+    {
+        $api = (new ReflectionClass(ZoteroApi::class))->newInstanceWithoutConstructor();
+
+        $api->user(42)->items(['ABC123'])->include(['data', 'csljson']);
+
+        $this->assertSame(
+            'users/42/items?itemKey=ABC123&include=data%2Ccsljson',
+            $api->getPath(),
+        );
+    }
+
     public function testDeletedItemsPath(): void
     {
         $api = (new ReflectionClass(ZoteroApi::class))->newInstanceWithoutConstructor();

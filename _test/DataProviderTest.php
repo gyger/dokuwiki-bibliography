@@ -6,6 +6,7 @@ use DokuWikiTest;
 use dokuwiki\plugin\bibliography\meta\data\DataLoader;
 use dokuwiki\plugin\bibliography\meta\data\DataProvider;
 use dokuwiki\plugin\bibliography\meta\data\Library;
+use dokuwiki\plugin\bibliography\meta\data\LoadMode;
 use dokuwiki\plugin\bibliography\meta\data\SourceEditor;
 use dokuwiki\plugin\bibliography\meta\data\SyncProgress;
 use dokuwiki\plugin\bibliography\meta\data\zotero\ZoteroApi;
@@ -156,6 +157,34 @@ class DataProviderTest extends DokuWikiTest
             'Zotero timed out while loading Zotero items. Retry the synchronization.'
         );
         $method->invoke($provider, 'loading Zotero items', $api);
+    }
+
+    public function testStoresNativeCitationKey(): void
+    {
+        $library = $this->library();
+        $instance = (new ReflectionClass(Library::class))->getProperty('instance');
+        $previousInstance = $instance->getValue();
+        $instance->setValue(null, $library);
+
+        try {
+            $reflection = new ReflectionClass(ZoteroDataProvider::class);
+            $provider = $reflection->newInstanceWithoutConstructor();
+            $reflection->getProperty('sourceId')->setValue($provider, 1);
+            $reflection->getMethod('storeItem')->invoke($provider, [
+                'key' => 'ABC123',
+                'version' => 2,
+                'data' => ['citationKey' => 'native2026'],
+                'csljson' => [
+                    'note' => 'Citation Key: legacy2025',
+                    'title' => 'Native citation keys',
+                ],
+            ]);
+
+            $this->assertSame('native2026', $library->getEntry('native2026', LoadMode::Local)['refKey']);
+            $this->assertFalse($library->getEntry('legacy2025', LoadMode::Local));
+        } finally {
+            $instance->setValue(null, $previousInstance);
+        }
     }
 
     private function library(): Library

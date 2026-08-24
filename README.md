@@ -7,7 +7,7 @@ Render CSL citations and bibliographies from a Zotero library.
 - DokuWiki Mort or newer
 - PHP 8.2 with `intl`, `json`, `mbstring`, and `SimpleXML`
 - DokuWiki [SQLite plugin](https://www.dokuwiki.org/plugin:sqlite)
-- Zotero with Better BibTeX when citation keys are used
+- Zotero
 
 Install PHP dependencies inside `lib/plugins/bibliography`:
 
@@ -29,9 +29,9 @@ details:
 }
 ```
 
-Omit `collection_id` to use the whole library. Pin Better BibTeX citation
-keys before citing items. Save the source, open **Synchronization**, then
-select **Sync now**. Large imports run in batches and can be resumed after
+Omit `collection_id` to use the whole library. Assign each cited item a native
+Zotero Citation Key. Save the source, open **Synchronization**, then select
+**Sync now**. Large imports run in batches and can be resumed after
 interruption.
 
 ## Use

@@ -13,7 +13,8 @@ final class ZoteroDataProvider extends DataProvider
 {
     private const BATCH_SIZE = 50;
     private const HTTP_TIMEOUT = -100;
-    private const CITE_KEY = '/^Citation Key:\s*([A-Za-z0-9][A-Za-z0-9_.:-]*)\s*$/mi';
+    private const CITE_KEY = '/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/';
+    private const LEGACY_CITE_KEY = '/^Citation Key:\s*([A-Za-z0-9][A-Za-z0-9_.:-]*)\s*$/mi';
 
     public static $provider_name = 'Zotero';
 
@@ -138,7 +139,7 @@ final class ZoteroDataProvider extends DataProvider
             $response = $this->libraryCall()
                 ->items($chunk)
                 ->setFormat('json')
-                ->include('csljson')
+                ->include(['data', 'csljson'])
                 ->send();
 
             if ($response->response === false) {
@@ -234,10 +235,15 @@ final class ZoteroDataProvider extends DataProvider
             $csl = json_decode($csl, true);
         }
 
-        $note = is_array($csl) ? (string) ($csl['note'] ?? '') : '';
-        if (preg_match(self::CITE_KEY, $note, $matches) === 1) {
-            $csl['id'] = $matches[1];
-            $data['refKey'] = $matches[1];
+        $citationKey = trim((string) ($item['data']['citationKey'] ?? ''));
+        if (preg_match(self::CITE_KEY, $citationKey) !== 1) {
+            $note = is_array($csl) ? (string) ($csl['note'] ?? '') : '';
+            $citationKey = preg_match(self::LEGACY_CITE_KEY, $note, $matches) === 1 ? $matches[1] : '';
+        }
+
+        if ($citationKey !== '' && is_array($csl)) {
+            $csl['id'] = $citationKey;
+            $data['refKey'] = $citationKey;
             $data['csl'] = json_encode($csl, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
 
