@@ -1,7 +1,8 @@
 base   bibliography
 author Samuel Gyger
 email  samuel@gyger.tech
-date   2020-02-16
-name   bibliography plugin
-desc   Cite your informations in your wiki based on different citation providers.
-url    https://samuel.gyger.at/projects/bibliography
+date   2026-08-24
+name   Bibliography plugin
+desc   Render CSL citations and bibliographies from Zotero.
+url    https://www.dokuwiki.org/plugin:bibliography
+minphp 8.2
