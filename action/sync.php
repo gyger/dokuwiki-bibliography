@@ -10,6 +10,7 @@ class action_plugin_bibliography_sync extends ActionPlugin
     private const AJAX_CALL = 'plugin_bibliography_sync';
     private const MODE_START = 'start';
     private const MODE_STEP = 'step';
+    private const MODE_RESET = 'reset';
 
     public function register(EventHandler $controller): void
     {
@@ -62,6 +63,7 @@ class action_plugin_bibliography_sync extends ActionPlugin
         return match ($INPUT->str('mode')) {
             self::MODE_START => DataLoader::startSync($sourceId),
             self::MODE_STEP => DataLoader::stepSync($sourceId),
+            self::MODE_RESET => DataLoader::resetSync($sourceId),
             default => throw new InvalidArgumentException('The synchronization mode is invalid.'),
         };
     }

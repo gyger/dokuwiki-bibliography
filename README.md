@@ -34,6 +34,9 @@ Zotero Citation Key. Save the source, open **Synchronization**, then select
 **Sync now**. Large imports run in batches and can be resumed after
 interruption.
 
+Use **Full resync** after changing citation-key storage. It deletes that
+source's cached items before rebuilding them.
+
 ## Use
 
 ```text

@@ -10,6 +10,7 @@ final class SourceEditor
     private const NEW_ID = 'new';
     private const SYNC_START = 'start';
     private const SYNC_STEP = 'step';
+    private const SYNC_RESET = 'reset';
 
     private Library $library;
     private $lang;
@@ -188,6 +189,10 @@ final class SourceEditor
         $html .= '<progress max="100" value="' . $progress . '"' . ($job === false ? ' hidden' : '') . '>';
         $html .= $progress . '%</progress>';
         $html .= '<span class="bibliography-sync-status" aria-live="polite">' . hsc($status) . '</span>';
+        $html .= '<button type="button" class="bibliography-full-sync" data-source="' . hsc($id) . '"';
+        $html .= ' data-mode="' . self::SYNC_RESET . '" data-confirm="';
+        $html .= hsc($this->lang->getLang('sync_reset_confirm')) . '">';
+        $html .= hsc($this->lang->getLang('sync_reset')) . '</button>';
         $html .= '</div>';
 
         return $html;

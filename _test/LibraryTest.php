@@ -87,5 +87,19 @@ class LibraryTest extends DokuWikiTest
 
         $library->deleteItems(1, ['ABC123']);
         $this->assertFalse($library->getEntry('doe2024', LoadMode::Local));
+
+        $library->storeItem([
+            'refKey' => 'doe2024',
+            'datasource_id' => 1,
+            'datasource_item_id' => 'ABC123',
+            'csl' => '{}',
+            'last_modified' => 2,
+        ]);
+        $library->startSync(1, ['ABC123'], 7);
+        $library->touchSource(1, 7);
+        $library->resetSource(1);
+        $this->assertFalse($library->getEntry('doe2024', LoadMode::Local));
+        $this->assertFalse($library->syncJob(1));
+        $this->assertSame(0, (int) $library->source(1)['last_modified']);
     }
 }

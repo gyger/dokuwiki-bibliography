@@ -70,6 +70,14 @@ final class DataLoader
         return self::provider($sourceId)->stepSync();
     }
 
+    public static function resetSync(int $sourceId): SyncProgress
+    {
+        self::provider($sourceId);
+        Library::getInstance()->resetSource($sourceId);
+
+        return self::provider($sourceId)->startSync();
+    }
+
     /** @return list<array<string, mixed>> */
     public static function getDatasources(): array
     {

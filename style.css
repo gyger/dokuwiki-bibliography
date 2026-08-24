@@ -58,3 +58,8 @@ div.dokuwiki .bibliography-error {
 #plugin__bibliography_sync .bibliography-sync-error {
   margin: 0;
 }
+
+#plugin__bibliography_sync .bibliography-full-sync {
+  font-size: 90%;
+  justify-self: start;
+}

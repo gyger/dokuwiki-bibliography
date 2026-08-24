@@ -2,23 +2,35 @@ jQuery(function () {
     'use strict';
 
     const ROOT_SELECTOR = '#plugin__bibliography_sync';
-    const BUTTON_SELECTOR = '.bibliography-sync';
+    const BUTTON_SELECTOR = '.bibliography-sync, .bibliography-full-sync';
     const AJAX_CALL = 'plugin_bibliography_sync';
     const START_MODE = 'start';
     const STEP_MODE = 'step';
+    const RESET_MODE = 'reset';
 
     jQuery(ROOT_SELECTOR).on('click', BUTTON_SELECTOR, function () {
         const button = this;
         const controls = button.closest('.bibliography-sync-controls');
+        const syncButton = controls.querySelector('.bibliography-sync');
+        const buttons = controls.querySelectorAll('button');
         const progress = controls.querySelector('progress');
         const status = controls.querySelector('.bibliography-sync-status');
         const errorRow = controls.closest('tr').nextElementSibling;
         const errorBox = errorRow.querySelector('.bibliography-sync-error');
         const token = button.form.querySelector('input[name="sectok"]').value;
 
-        button.disabled = true;
+        if (button.dataset.mode === RESET_MODE && !window.confirm(button.dataset.confirm)) {
+            return;
+        }
+
+        if (button.dataset.mode === RESET_MODE) {
+            syncButton.dataset.mode = START_MODE;
+            syncButton.textContent = syncButton.dataset.start;
+        }
+
+        disableButtons();
         progress.hidden = false;
-        status.textContent = button.dataset.syncing;
+        status.textContent = syncButton.dataset.syncing;
         clearError();
         request(button.dataset.mode);
 
@@ -28,7 +40,7 @@ jQuery(function () {
                     call: AJAX_CALL,
                     mode: mode,
                     sectok: token,
-                    source: button.dataset.source
+                    source: syncButton.dataset.source
                 },
                 dataType: 'json',
                 method: 'POST',
@@ -39,31 +51,32 @@ jQuery(function () {
                     return;
                 }
 
-                button.dataset.mode = STEP_MODE;
+                syncButton.dataset.mode = STEP_MODE;
+                syncButton.textContent = syncButton.dataset.resume;
                 progress.value = data.progress;
-                status.textContent = button.dataset.syncing + ' ' + data.processed + '/' + data.total;
+                status.textContent = syncButton.dataset.syncing + ' ' + data.processed + '/' + data.total;
                 if (!data.complete) {
                     request(STEP_MODE);
                     return;
                 }
 
-                button.dataset.mode = START_MODE;
-                button.textContent = button.dataset.start;
-                button.disabled = false;
-                status.textContent = button.dataset.complete;
+                syncButton.dataset.mode = START_MODE;
+                syncButton.textContent = syncButton.dataset.start;
+                enableButtons();
+                status.textContent = syncButton.dataset.complete;
             }).fail(function (request) {
                 const error = request.responseJSON && request.responseJSON.error
                     ? request.responseJSON.error
-                    : button.dataset.failed;
+                    : syncButton.dataset.failed;
                 fail(error);
             });
         }
 
         function fail(error) {
-            button.disabled = false;
-            button.textContent = button.dataset.mode === STEP_MODE
-                ? button.dataset.resume
-                : button.dataset.start;
+            enableButtons();
+            syncButton.textContent = syncButton.dataset.mode === STEP_MODE
+                ? syncButton.dataset.resume
+                : syncButton.dataset.start;
             status.textContent = '';
             errorBox.textContent = error;
             errorRow.hidden = false;
@@ -72,6 +85,18 @@ jQuery(function () {
         function clearError() {
             errorBox.textContent = '';
             errorRow.hidden = true;
+        }
+
+        function disableButtons() {
+            buttons.forEach(function (control) {
+                control.disabled = true;
+            });
+        }
+
+        function enableButtons() {
+            buttons.forEach(function (control) {
+                control.disabled = false;
+            });
         }
     });
 });

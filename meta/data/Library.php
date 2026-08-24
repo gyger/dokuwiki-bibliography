@@ -229,6 +229,35 @@ final class Library
         $this->sqlite->query('DELETE FROM sync_jobs WHERE source_id = ?', [$sourceId]);
     }
 
+    public function resetSource(int $sourceId): void
+    {
+        if ($this->sqlite->query('BEGIN IMMEDIATE TRANSACTION') === false) {
+            throw new BibliographyException('source reset');
+        }
+
+        try {
+            $queries = [
+                ['DELETE FROM sync_queue WHERE source_id = ?', [$sourceId]],
+                ['DELETE FROM sync_jobs WHERE source_id = ?', [$sourceId]],
+                ['DELETE FROM items WHERE datasource_id = ?', [$sourceId]],
+                ['UPDATE datasources SET last_modified = 0, last_updated = NULL WHERE id = ?', [$sourceId]],
+            ];
+            foreach ($queries as [$sql, $parameters]) {
+                if ($this->sqlite->query($sql, $parameters) === false) {
+                    throw new BibliographyException('source reset');
+                }
+            }
+
+            if ($this->sqlite->query('COMMIT') === false) {
+                throw new BibliographyException('source reset');
+            }
+        } catch (\Throwable $error) {
+            $this->sqlite->query('ROLLBACK');
+
+            throw $error;
+        }
+    }
+
     /**
      * @param list<string> $keys
      * @return array<string, int>

@@ -113,6 +113,11 @@ class DataProviderTest extends DokuWikiTest
             $this->assertStringContainsString('data-mode="step"', $sync);
             $this->assertStringContainsString('Resume sync', $sync);
             $this->assertStringContainsString('bibliography-sync-error-row', $sync);
+            $this->assertStringContainsString('data-mode="reset"', $sync);
+
+            SyncProvider::reset();
+            DataLoader::resetSync(1);
+            $this->assertTrue(SyncProvider::wasSynced());
         } finally {
             DataLoader::$provider_types = $previousTypes;
             $instance->setValue(null, $previousInstance);
