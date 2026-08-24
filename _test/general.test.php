@@ -8,6 +8,11 @@
 class general_plugin_bibliography_test extends DokuWikiTest
 {
 
+    public function test_removed_action_component()
+    {
+        $this->assertFileDoesNotExist(__DIR__ . '/../action/config.php');
+    }
+
     /**
      * Simple test to make sure the plugin.info.txt is in correct format
      */
@@ -27,9 +32,9 @@ class general_plugin_bibliography_test extends DokuWikiTest
         $this->assertArrayHasKey('url', $info);
 
         $this->assertEquals('bibliography', $info['base']);
-        $this->assertRegExp('/^https?:\/\//', $info['url']);
+        $this->assertMatchesRegularExpression('/^https?:\/\//', $info['url']);
         $this->assertTrue(mail_isvalid($info['email']));
-        $this->assertRegExp('/^\d\d\d\d-\d\d-\d\d$/', $info['date']);
+        $this->assertMatchesRegularExpression('/^\d\d\d\d-\d\d-\d\d$/', $info['date']);
         $this->assertTrue(false !== strtotime($info['date']));
     }
 
@@ -51,10 +56,10 @@ class general_plugin_bibliography_test extends DokuWikiTest
         $this->assertEquals(
             gettype($conf),
             gettype($meta),
-            'Both ' . DOKU_PLUGIN . 'bibliography/conf/default.php and ' . DOKU_PLUGIN . 'bibliography/conf/metadata.php have to exist and contain the same keys.'
+            'Both bibliography configuration files must exist and contain the same keys.'
         );
 
-        if (gettype($conf) != 'NULL' && gettype($meta) != 'NULL') {
+        if ($conf !== null && $meta !== null) {
             foreach ($conf as $key => $value) {
                 $this->assertArrayHasKey(
                     $key,

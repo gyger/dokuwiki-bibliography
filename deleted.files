@@ -1,0 +1,7 @@
+# 2026-08-24
+action/config.php
+vendor/jsoneditor/img/jsoneditor-icons.svg
+vendor/jsoneditor/jsoneditor-minimalist.min.js
+vendor/jsoneditor/jsoneditor.min.css
+vendor/jsoneditor/setup.css
+vendor/jsoneditor/setup.js
