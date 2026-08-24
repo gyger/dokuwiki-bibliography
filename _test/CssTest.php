@@ -17,5 +17,7 @@ class CssTest extends DokuWikiTest
         $compiled = (new Lessc())->compile($css);
 
         $this->assertStringContainsString('width:', $compiled);
+        $this->assertStringContainsString('display: inline-block;', $compiled);
+        $this->assertStringContainsString('top: 100%;', $compiled);
     }
 }

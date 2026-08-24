@@ -5,7 +5,9 @@ div.dokuwiki a.reference:focus {
 }
 
 div.dokuwiki .bibliography-citation {
+  display: inline-block;
   position: relative;
+  vertical-align: baseline;
 }
 
 div.dokuwiki .bibliography-citation span.inlineBibliography {
@@ -15,16 +17,18 @@ div.dokuwiki .bibliography-citation span.inlineBibliography {
   display: none;
   font-size: 100%;
   font-weight: normal;
+  left: 0;
   line-height: 1.25;
   padding: 0.5rem;
+  position: absolute;
   text-align: left;
+  top: 100%;
 }
 
 div.dokuwiki .bibliography-citation:hover span.inlineBibliography,
 div.dokuwiki .bibliography-citation:focus-within span.inlineBibliography {
   display: block;
   max-width: 45rem;
-  position: absolute;
   width: 90vw;
   z-index: 99;
 }
