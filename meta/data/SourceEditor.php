@@ -34,10 +34,11 @@ final class SourceEditor
             $form->addHTML($this->row((string) $source['id'], $source));
         }
 
+        $provider = DataLoader::providerTypes()[0];
         $form->addHTML($this->row(self::NEW_ID, [
             'source_name' => '',
-            'dataprovider_type' => 'zotero',
-            'access_data' => '{}',
+            'dataprovider_type' => $provider,
+            'access_data' => $this->configJson(DataLoader::defaultConfig($provider)),
             'enabled' => 1,
         ]));
         $form->addHTML('</tbody></table>');
@@ -77,11 +78,14 @@ final class SourceEditor
     {
         $base = 'source[' . hsc($id) . ']';
         $required = $id === self::NEW_ID ? '' : ' required';
-        $html = '<tr><td><select name="' . $base . '[dataprovider_type]">';
+        $html = '<tr><td><select class="bibliography-provider" name="';
+        $html .= $base . '[dataprovider_type]">';
 
         foreach (DataLoader::providerTypes() as $type) {
             $selected = $source['dataprovider_type'] === $type ? ' selected' : '';
-            $html .= '<option value="' . hsc($type) . '"' . $selected . '>' . hsc($type) . '</option>';
+            $default = json_encode(DataLoader::defaultConfig($type), JSON_THROW_ON_ERROR);
+            $html .= '<option data-bibliography-default="' . hsc($default) . '" value="';
+            $html .= hsc($type) . '"' . $selected . '>' . hsc($type) . '</option>';
         }
 
         $checked = !empty($source['enabled']) ? ' checked' : '';
@@ -125,5 +129,11 @@ final class SourceEditor
     private function update(int $id, array $source): void
     {
         $this->library->saveSource($id, $source);
+    }
+
+    /** @param array<string, mixed> $config */
+    private function configJson(array $config): string
+    {
+        return json_encode($config, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
     }
 }

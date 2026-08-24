@@ -49,6 +49,17 @@ final class DataLoader
         return array_keys(self::$provider_types);
     }
 
+    /** @return array<string, mixed> */
+    public static function defaultConfig(string $type): array
+    {
+        $class = self::$provider_types[$type] ?? null;
+        if ($class === null) {
+            throw new InvalidArgumentException('Unknown datasource provider.');
+        }
+
+        return $class::defaultConfig();
+    }
+
     /** @return list<array<string, mixed>> */
     public static function getDatasources(): array
     {

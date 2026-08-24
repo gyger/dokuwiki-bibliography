@@ -24,6 +24,16 @@ final class ZoteroDataProvider extends DataProvider
     private ?string $collectionId = null;
     private int $remoteVersion = 0;
 
+    /** @return array<string, mixed> */
+    public static function defaultConfig(): array
+    {
+        return [
+            'api_key' => '',
+            'library_id' => 0,
+            'library_is_group' => false,
+        ];
+    }
+
     public function __construct(
         int|string $sourceId,
         string $authenticationData,
