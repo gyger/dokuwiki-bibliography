@@ -2,6 +2,13 @@
 
 Render CSL citations and bibliographies from a Zotero library.
 
+> [!IMPORTANT]
+> Development after commit
+> [`a7b8f25`](https://github.com/gyger/dokuwiki-bibliography/commit/a7b8f25179a4a1cad319cfbfd8e691996788159c)
+> was assisted by LLM coding agents. The work also included human guidance
+> and contributions, but generated changes may not have received line-by-line
+> human validation.
+
 ## Requirements
 
 - DokuWiki Mort or newer
