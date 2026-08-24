@@ -8,6 +8,7 @@ use dokuwiki\plugin\bibliography\meta\data\DataProvider;
 use dokuwiki\plugin\bibliography\meta\data\Library;
 use dokuwiki\plugin\bibliography\meta\data\SourceEditor;
 use dokuwiki\plugin\bibliography\meta\data\SyncProgress;
+use dokuwiki\plugin\bibliography\meta\data\zotero\ZoteroApi;
 use dokuwiki\plugin\bibliography\meta\data\zotero\ZoteroDataProvider;
 use PDO;
 use PDOStatement;
@@ -110,6 +111,7 @@ class DataProviderTest extends DokuWikiTest
             $sync = (new SourceEditor())->getSyncEditor();
             $this->assertStringContainsString('data-mode="step"', $sync);
             $this->assertStringContainsString('Resume sync', $sync);
+            $this->assertStringContainsString('bibliography-sync-error-row', $sync);
         } finally {
             DataLoader::$provider_types = $previousTypes;
             $instance->setValue(null, $previousInstance);
@@ -137,6 +139,23 @@ class DataProviderTest extends DokuWikiTest
         } finally {
             $instance->setValue(null, $previousInstance);
         }
+    }
+
+    public function testFormatsZoteroTimeout(): void
+    {
+        $api = new ZoteroApi('secret');
+        $reflection = new ReflectionClass(ZoteroApi::class);
+        $client = $reflection->getProperty('client')->getValue($api);
+        $client->status = -100;
+        $client->error = 'Timeout while reading headers (5.366s)';
+
+        $provider = (new ReflectionClass(ZoteroDataProvider::class))->newInstanceWithoutConstructor();
+        $method = (new ReflectionClass(ZoteroDataProvider::class))->getMethod('apiError');
+
+        $this->expectExceptionMessage(
+            'Zotero timed out while loading Zotero items. Retry the synchronization.'
+        );
+        $method->invoke($provider, 'loading Zotero items', $api);
     }
 
     private function library(): Library

@@ -43,10 +43,18 @@ div.dokuwiki .bibliography-error {
 
 #plugin__bibliography_sync .bibliography-sync-controls {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.5em;
   min-width: 8rem;
 }
 
 #plugin__bibliography_sync .bibliography-sync-status {
   font-size: 90%;
+}
+
+#plugin__bibliography_sync .bibliography-sync-error-row td {
+  padding-top: 0.5em;
+}
+
+#plugin__bibliography_sync .bibliography-sync-error {
+  margin: 0;
 }

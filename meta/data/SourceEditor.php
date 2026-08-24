@@ -64,6 +64,10 @@ final class SourceEditor
             $form->addHTML('<tr><td>' . hsc($source['source_name']) . '</td><td>');
             $form->addHTML($this->syncControl((string) $source['id']));
             $form->addHTML('</td></tr>');
+            $form->addHTML(
+                '<tr class="bibliography-sync-error-row" hidden><td colspan="2">'
+                . '<div class="error bibliography-sync-error" role="alert"></div></td></tr>'
+            );
         }
         $form->addHTML('</tbody></table>');
 

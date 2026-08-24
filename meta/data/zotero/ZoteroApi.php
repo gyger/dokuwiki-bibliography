@@ -10,7 +10,7 @@ final class ZoteroApi
     private const API_BASE_URL = 'https://api.zotero.org/';
     private const API_VERSION = 3;
     private const DEFAULT_FORMAT = 'json';
-    private const DEFAULT_TIMEOUT = 5;
+    private const DEFAULT_TIMEOUT = 15;
 
     public string|false|null $response = null;
 

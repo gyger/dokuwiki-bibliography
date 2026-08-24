@@ -12,6 +12,7 @@ use RuntimeException;
 final class ZoteroDataProvider extends DataProvider
 {
     private const BATCH_SIZE = 50;
+    private const HTTP_TIMEOUT = -100;
     private const CITE_KEY = '/^Citation Key:\s*([A-Za-z0-9][A-Za-z0-9_.:-]*)\s*$/mi';
 
     public static $provider_name = 'Zotero';
@@ -245,9 +246,15 @@ final class ZoteroDataProvider extends DataProvider
 
     private function apiError(string $operation, ZoteroApi $response): never
     {
+        if ($response->getStatusCode() === self::HTTP_TIMEOUT) {
+            throw new RuntimeException(
+                sprintf('Zotero timed out while %s. Retry the synchronization.', $operation)
+            );
+        }
+
         throw new RuntimeException(
             sprintf(
-                'Error %s: HTTP %d %s',
+                'Zotero request failed while %s (HTTP %d: %s).',
                 $operation,
                 $response->getStatusCode(),
                 $response->getReasonPhrase(),

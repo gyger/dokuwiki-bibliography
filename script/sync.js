@@ -12,11 +12,14 @@ jQuery(function () {
         const controls = button.closest('.bibliography-sync-controls');
         const progress = controls.querySelector('progress');
         const status = controls.querySelector('.bibliography-sync-status');
+        const errorRow = controls.closest('tr').nextElementSibling;
+        const errorBox = errorRow.querySelector('.bibliography-sync-error');
         const token = button.form.querySelector('input[name="sectok"]').value;
 
         button.disabled = true;
         progress.hidden = false;
         status.textContent = button.dataset.syncing;
+        clearError();
         request(button.dataset.mode);
 
         function request(mode) {
@@ -61,7 +64,14 @@ jQuery(function () {
             button.textContent = button.dataset.mode === STEP_MODE
                 ? button.dataset.resume
                 : button.dataset.start;
-            status.textContent = error;
+            status.textContent = '';
+            errorBox.textContent = error;
+            errorRow.hidden = false;
+        }
+
+        function clearError() {
+            errorBox.textContent = '';
+            errorRow.hidden = true;
         }
     });
 });

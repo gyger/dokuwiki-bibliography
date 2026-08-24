@@ -12,6 +12,13 @@ use ReflectionClass;
  */
 class ZoteroApiTest extends DokuWikiTest
 {
+    public function testUsesDokuWikiTimeout(): void
+    {
+        $reflection = new ReflectionClass(ZoteroApi::class);
+
+        $this->assertSame(15, $reflection->getConstant('DEFAULT_TIMEOUT'));
+    }
+
     public function testQueryValuesAreEncoded(): void
     {
         $api = (new ReflectionClass(ZoteroApi::class))->newInstanceWithoutConstructor();
