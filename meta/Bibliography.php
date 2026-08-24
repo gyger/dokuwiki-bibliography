@@ -2,110 +2,153 @@
 
 namespace dokuwiki\plugin\bibliography\meta;
 
-require_once __DIR__ . '/../vendor/autoload.php';
-
-use Seboettg\CiteProc\StyleSheet;
+use RuntimeException;
 use Seboettg\CiteProc\CiteProc;
+use Seboettg\CiteProc\StyleSheet;
 
-class Bibliography{
-  
-  public $library;
+final class Bibliography
+{
+    private const DEFAULT_PAGE = 'default';
+    private const DEFAULT_STYLE = 'apa';
+    private const LOCALE = 'en-US';
 
-  public $citeproc;
-  public $css_styles;
-  public $cited_keys = array();
-  public $cited_csl = array();
+    private $library;
+    private CiteProc $citeproc;
+    private string $css;
+    private array $citedKeys = [];
+    private array $citedCsl = [];
 
-  private static $instance = array();
+    /** @var array<string, self> */
+    private static array $instance = [];
 
-  /**
-   * Get current instance of Bibliography
-   * @param $page if set returns Bibliography for this key.
-   */
-  public static function getInstance($stylesheet="din-1505-2", $page='default') {
-   if(!isset(self::$instance[$page])) {
-     self::$instance[$page] = new Bibliography($stylesheet);
-   }
-   return self::$instance[$page];
-  }
+    public static function getInstance(
+        string $stylesheet = self::DEFAULT_STYLE,
+        string $page = self::DEFAULT_PAGE,
+    ): self {
+        if (!isset(self::$instance[$page])) {
+            self::$instance[$page] = new self($stylesheet);
+        }
 
-  public function __construct($stylesheet="din-1505-2"){
-    $this->library = data\Library::getInstance();
+        return self::$instance[$page];
+    }
 
-    $style = StyleSheet::loadStyleSheet($stylesheet);
-    $this->citeproc = new CiteProc($style, "en-US", $this->markup_format());
-    $this->css_styles = $this->citeproc->renderCssStyles();
-  }
+    public function __construct(string $stylesheet = self::DEFAULT_STYLE)
+    {
+        $autoload = __DIR__ . '/../vendor/autoload.php';
+        if (!is_file($autoload)) {
+            throw new RuntimeException('Run composer install in the bibliography plugin directory.');
+        }
+        require_once $autoload;
 
-  private function markup_format() {
-    //Fixme the links should work for different citation styles.
-    $additionalMarkup = [
-      "bibliography" => [
-          "author" => function($authorItem, $renderedText) {
-            return '<span class="bibliography-author">' .$renderedText . '</span>';
-          },
-          "title" => function($cslItem, $renderedText) {
-            return '<cite class="bibliography-title">' .$renderedText . '</cite>';
-          },
-          "csl-entry" => function($cslItem, $renderedText) {
-              return '<a id="' . $cslItem->id .'"></a>' . $renderedText;
-          }
-      ],
-      "citation" => [
-          "csl-entry" => function($cslItem, $renderedText) {
-                return '<a href="#' . $cslItem->id .'" class="reference">'.$renderedText.'</a>';
-          }
-      ]
-    ];
-    return $additionalMarkup;
-  }
-
+        $this->library = data\Library::getInstance();
+        $style = StyleSheet::loadStyleSheet($stylesheet);
+        $this->citeproc = new CiteProc($style, self::LOCALE, $this->markup());
+        $this->css = $this->citeproc->renderCssStyles();
+    }
 
     /**
-     * BibliographyException constructor.
-     *
-     * @param string $refKey  The reference key as one would use in a BibTex ID.
-     * @param boolean $list store citation for final Bibliography.
-     * @param boolean $includeBibliographyLine  Also return the Bibliography line e.g. for a tooltip.
+     * @param list<string> $keys
+     * @return array{citation: string, bibliography: string}|null
      */
-  public function getCitation($refKey, $list=TRUE, $includeBibliographyLine=FALSE) {
-    if (!$list || !in_array($refKey, $this->cited_keys)){
-        $entry = $this->library->getEntry($refKey);
+    public function cite(array $keys): ?array
+    {
+        $items = [];
+        foreach ($keys as $key) {
+            if ($this->load($key) === null) {
+                return null;
+            }
+
+            $items[] = ['id' => $key];
+        }
+
+        $cluster = json_decode((string) json_encode($items));
+
+        return [
+            'citation' => $this->citeproc->render($this->citedCsl, 'citation', $cluster),
+            'bibliography' => $this->renderEntries($keys),
+        ];
+    }
+
+    public function getBibliography(): string
+    {
+        if ($this->citedCsl === []) {
+            return '';
+        }
+
+        return $this->citeproc->render($this->citedCsl, 'bibliography');
+    }
+
+    public function css(): string
+    {
+        return $this->css;
+    }
+
+    private function load(string $key): ?object
+    {
+        $index = array_search($key, $this->citedKeys, true);
+        if ($index !== false) {
+            return $this->citedCsl[$index];
+        }
+
+        $entry = $this->library->getEntry($key);
         if (!$entry) {
-          return false;
+            return null;
         }
-        $current_entry = json_decode($entry['csl']);
-        if($list) {
-          $this->cited_csl[] = $current_entry;
-          $this->cited_keys[] = $refKey;
+
+        $item = json_decode($entry['csl']);
+        if (!is_object($item)) {
+            return null;
         }
-    }else {
-      $cite_id = array_search($refKey, $this->cited_keys);
-      $current_entry = $this->cited_csl[$cite_id];
-    }
-        
-    if($list) {
-      $bibliography_array = $this->cited_csl;
-    } else {
-      $bibliography_array = array($current_entry);
+
+        $this->citedKeys[] = $key;
+        $this->citedCsl[] = $item;
+
+        return $item;
     }
 
-    if(!$bibliography_array) {msg('Empty bibliography array, should not happen.', -1); return false;}
+    /** @param list<string> $keys */
+    private function renderEntries(array $keys): string
+    {
+        $entries = [];
+        foreach ($keys as $key) {
+            $index = array_search($key, $this->citedKeys, true);
+            if ($index === false) {
+                continue;
+            }
 
-    $citation_text = $this->citeproc->render($bibliography_array, "citation", json_decode("[{\"id\": \"$refKey\"}]"));
-    
-    if(!$includeBibliographyLine){
-      return $citation_text;
-    } else {
-      $cite_id = array_search($refKey, $this->cited_keys);
-      return array($citation_text,
-                   $this->citeproc->render(array($bibliography_array[$cite_id]), "bibliography"));
+            $entries[] = $this->citedCsl[$index];
+        }
+
+        return $this->citeproc->render($entries, 'bibliography');
     }
-  }
 
-  public function getBibliography() {
-    return $this->citeproc->render($this->cited_csl, "bibliography");
-  }
+    private function markup(): array
+    {
+        $bibliographyEntry = static fn($item, $text): string => sprintf(
+            '<span id="bib-%s">%s</span>',
+            self::escape((string) $item->id),
+            $text,
+        );
+        $citationEntry = static fn($item, $text): string => sprintf(
+            '<a href="#bib-%s" class="reference">%s</a>',
+            self::escape((string) $item->id),
+            $text,
+        );
+
+        return [
+            'bibliography' => [
+                'author' => static fn($item, $text): string => '<span class="bibliography-author">' . $text . '</span>',
+                'title' => static fn($item, $text): string => '<cite class="bibliography-title">' . $text . '</cite>',
+                'csl-entry' => $bibliographyEntry,
+            ],
+            'citation' => [
+                'csl-entry' => $citationEntry,
+            ],
+        ];
+    }
+
+    private static function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
 }
-
-?>

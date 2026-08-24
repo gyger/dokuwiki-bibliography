@@ -1,34 +1,42 @@
-a.reference:hover {
+div.dokuwiki a.reference:hover,
+div.dokuwiki a.reference:focus {
   background-color: __light__;
   color: #000;
+}
+
+div.dokuwiki .bibliography-citation {
   position: relative;
 }
-div.dokuwiki a.reference + span.inlineBibliography{
-  display: none;
+
+div.dokuwiki .bibliography-citation span.inlineBibliography {
   background-color: __background_neu__;
+  border: 1px solid __border__;
   color: #000;
-  border:1px solid __border__;
-  font-size:100%;
+  display: none;
+  font-size: 100%;
   font-weight: normal;
-  line-height:1.25em;
-  padding:5px 5px 10px 10px;
-  text-align:left;
-  position: relative;
+  line-height: 1.25;
+  padding: 0.5rem;
+  text-align: left;
 }
 
-/*the span will display just on :hover state*/
-div.dokuwiki a.reference:hover + span.inlineBibliography,
-div.dokuwiki a.reference + span.inlineBibliography:hover {
-  display: block !important;
+div.dokuwiki .bibliography-citation:hover span.inlineBibliography,
+div.dokuwiki .bibliography-citation:focus-within span.inlineBibliography {
+  display: block;
+  max-width: 45rem;
   position: absolute;
-  width: 50%;
-  z-index:99 !important;
+  width: min(90vw, 45rem);
+  z-index: 99;
 }
 
-div.dokuwiki span.bibliography-author{
+div.dokuwiki span.bibliography-author {
   font-weight: bolder;
 }
 
-div.dokuwiki span.inlineBibliography cite.bibliography-title{
-  display:block
+div.dokuwiki span.inlineBibliography cite.bibliography-title {
+  display: block;
+}
+
+div.dokuwiki .bibliography-error {
+  color: __missing__;
 }

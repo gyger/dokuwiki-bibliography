@@ -1,106 +1,61 @@
 <?php
-/**
- * DokuWiki Plugin bibliography (Syntax Component)
- * 
- * Provides the bibliography block for the component.
- *
- * @license MIT
- * @author  Samuel Gyger <samuel@gyger.tech>
- */
 
-use dokuwiki\plugin\bibliography\meta as Plugin;
+use dokuwiki\Extension\SyntaxPlugin;
+use dokuwiki\Parsing\Handler;
+use dokuwiki\Parsing\ModeRegistry;
+use dokuwiki\plugin\bibliography\meta\Bibliography;
 
-
-class syntax_plugin_bibliography_bibliography extends \DokuWiki_Syntax_Plugin
+class syntax_plugin_bibliography_bibliography extends SyntaxPlugin
 {
-    /**
-     * @var Plugin\Bibliography
-     */
-    private $bibliography = null;
-
-    /**
-     * @return string Syntax mode type
-     */
     public function getType()
     {
-        return 'substition';
+        return ModeRegistry::CATEGORY_SUBSTITUTION;
     }
 
-    /**
-     * @return string Paragraph type
-     */
     public function getPType()
     {
         return 'block';
     }
 
-    /**
-     * @return int Sort order - Low numbers go before high numbers
-     */
     public function getSort()
     {
         return 150;
     }
 
-    /**
-     * Connect lookup pattern to lexer. This plugin supports \bibliography{} syntax.
-     * FIXME: Up to know it can only show references, that have been already in the text, not sure how to fix this.
-     *
-     * @param string $mode Parser mode
-     */
     public function connectTo($mode)
     {
-      $this->Lexer->addSpecialPattern('\\\bibliography\b{*?}', $mode, 'plugin_bibliography_bibliography');
+        $this->Lexer->addSpecialPattern('\\\\bibliography\{\}', $mode, 'plugin_bibliography_bibliography');
     }
 
-    /**
-     * Handle matches of the bibliography syntax
-     *
-     * @param string       $match   The match of the syntax
-     * @param int          $state   The state of the handler
-     * @param int          $pos     The position in the document
-     * @param Doku_Handler $handler The handler
-     *
-     * @return array Data for the renderer
-     */
-    public function handle($match, $state, $pos, Doku_Handler $handler)
-    {   
-        $render_data = array();
+    public function handle($match, $state, $pos, Handler $handler)
+    {
+        try {
+            $page = (string) ($GLOBALS['ID'] ?? '');
+            $bibliography = Bibliography::getInstance($this->getConf('citation-style'), $page);
 
-        if (null == $this->bibliography) {
-            try {
-                $this->bibliography = Plugin\Bibliography::getInstance($this->getConf('citation-style'));
-            } catch(Plugin\BibliographyException $e) {
-                msg(hsc($e->getMessage()), -1);
-            }
+            return [
+                'css' => $bibliography->css(),
+                'bibliography' => $bibliography->getBibliography(),
+            ];
+        } catch (Throwable $error) {
+            return ['error' => $error->getMessage()];
         }
-        $render_data['css'] = $this->bibliography->css_styles;
-        $render_data['bibliography'] = $this->bibliography->getBibliography();
-
-        return $render_data;
     }
 
-    /**
-     * Render xhtml output or metadata
-     *
-     * @param string        $mode     Renderer mode (supported modes: xhtml)
-     * @param Doku_Renderer $renderer The renderer
-     * @param array         $data     The data from the handler() function
-     *
-     * @return bool If rendering was successful.
-     */
     public function render($mode, Doku_Renderer $renderer, $data)
     {
         if ($mode !== 'xhtml') {
             return false;
         }
 
-        $csshtml = '<style type="text/css">'.DOKU_LF.'<!-- ';
-        $csshtml .= $data['css'];
-        $csshtml .= ' -->'.DOKU_LF.'</style>'.DOKU_LF;
+        if (isset($data['error'])) {
+            $renderer->doc .= '<div class="bibliography-error">' . hsc($data['error']) . '</div>';
+            return true;
+        }
 
-        $renderer->doc .= $csshtml . $data['bibliography'];
+        $renderer->doc .= '<style>' . $data['css'] . '</style>';
+        $renderer->doc .= '<div class="bibliography">' . $data['bibliography'] . '</div>';
+
         return true;
     }
 }
-

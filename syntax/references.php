@@ -1,133 +1,100 @@
 <?php
-/**
- * DokuWiki Plugin bibliography (Syntax Component)
- *
- * @license MIT
- * @author  Samuel Gyger <samuel@gyger.tech>
- */
 
- use dokuwiki\plugin\bibliography\meta as Plugin;
+use dokuwiki\Extension\SyntaxPlugin;
+use dokuwiki\Parsing\Handler;
+use dokuwiki\Parsing\ModeRegistry;
+use dokuwiki\plugin\bibliography\meta\Bibliography;
+use dokuwiki\plugin\bibliography\meta\CitationParser;
 
-class syntax_plugin_bibliography_references extends \DokuWiki_Syntax_Plugin
+class syntax_plugin_bibliography_references extends SyntaxPlugin
 {
-    /**
-     * @var Plugin\Bibliography
-     */
-    private $bibliography = null;
+    private const COMPONENT = 'plugin_bibliography_references';
+    private const LATEX_PATTERN = '\\\\cite(?:\[[^\]\r\n]*\])?\{[^}\r\n]+\}';
+    private const LEGACY_PATTERN = '\[\([^\]\r\n]+\)\]';
+    private const URL_PATTERN = '~(https?://[^\s<>"\']+)~i';
 
-    /**
-     * @return string Syntax mode type
-     */
     public function getType()
     {
-        return 'substition';
+        return ModeRegistry::CATEGORY_SUBSTITUTION;
     }
 
-    /**
-     * @return string Paragraph type
-     */
     public function getPType()
     {
         return 'normal';
     }
 
-    /**
-     * @return int Sort order - Low numbers go before high numbers
-     */
     public function getSort()
     {
         return 50;
     }
 
-    /**
-     * Connect lookup pattern to lexer.
-     *
-     * @param string $mode Parser mode
-     */
     public function connectTo($mode)
     {
-        $this->Lexer->addSpecialPattern('\[\(.*?\)\]', $mode, 'plugin_bibliography_references');
-        $this->Lexer->addSpecialPattern('\\\cite.*?\}', $mode, 'plugin_bibliography_references');
+        $this->Lexer->addSpecialPattern(self::LEGACY_PATTERN, $mode, self::COMPONENT);
+        $this->Lexer->addSpecialPattern(self::LATEX_PATTERN, $mode, self::COMPONENT);
     }
 
-    protected function _addLinksorDOI($text) 
+    public function handle($match, $state, $pos, Handler $handler)
     {
-        $text = preg_replace( '!((http(s)?://)[-a-zA-Z?-??-?()0-9@:%_+.~#?&;//=]+)!i', '<br> <a href="$1">$1</a>', $text );
-        return $text;
+        try {
+            $citation = (new CitationParser())->parse($match);
+            $page = (string) ($GLOBALS['ID'] ?? '');
+            $result = Bibliography::getInstance($this->getConf('citation-style'), $page)
+                ->cite($citation->keys());
+        } catch (Throwable $error) {
+            return ['error' => $error->getMessage()];
+        }
+
+        if ($result === null) {
+            return ['error' => 'Unknown citation key: ' . implode(', ', $citation->keys())];
+        }
+
+        return [
+            'citation' => $result['citation'],
+            'note' => $citation->note(),
+            'preview' => $this->linkify(strip_tags($result['bibliography'])),
+        ];
     }
 
-    /**
-     * Handle matches of the bibliography syntax
-     *
-     * @param string       $match   The match of the syntax
-     * @param int          $state   The state of the handler
-     * @param int          $pos     The position in the document
-     * @param Doku_Handler $handler The handler
-     *
-     * @return array Data for the renderer
-     * 
-     * @todo Needs to support citation of multiple keys.
-     */
-    public function handle($match, $state, $pos, Doku_Handler $handler)
-    {
-        $render_data = array('error' => False);
-        $data = array('reference_key' => null);
-
-        $matches = array();
-        if (preg_match("/\[\(([a-zA-Z0-9\-\.:]*?)(>>([a-zA-Z0-9 \.,\-:]*))?\)\]/", $match, $matches))
-        {
-            $data['reference_key'] = $matches[1];
-            $data['notes']  = $matches[2];
-        } elseif (preg_match("/\\\\cite(\[([a-zA-Z0-9 \.,\-:]*)\])?\\{([a-zA-Z0-9\\-:\.]*?)\\}/", $match, $matches))
-        {
-            $data['reference_key'] = $matches[3];
-            $data['notes'] = $matches[2];
-        }
-        else
-        {
-            $render_data['error'] = True;
-            $render_data['message'] = "invalid citation: " . $match;
-            return $render_data;
-        }
-        if (null == $this->bibliography) {
-            $this->bibliography = Plugin\Bibliography::getInstance($this->getConf('citation-style'));
-        }
-        list($citation, $bibliography) = $this->bibliography->getCitation($data['reference_key'], TRUE, TRUE);
-        if(!$citation) {
-          $render_data['error'] = True;
-          $render_data['message'] = "unknown cite key: " . $citeKey;
-          return $render_data;
-        }
-        
-        $render_data['error'] = False;
-        $render_data['message'] = $citeKey . " " . $notes;
-        $render_data['citation'] = $citation;
-        
-        #FIXME Goal would be to link https:// urls.
-        $render_data['inlineBibliography'] = $this->_addLinksorDOI(strip_tags($bibliography));
-
-        return $render_data;
-    }
-
-    /**
-     * Render xhtml output or metadata
-     *
-     * @param string        $mode     Renderer mode (supported modes: xhtml)
-     * @param Doku_Renderer $renderer The renderer
-     * @param array         $data     The data from the handler() function
-     *
-     * @return bool If rendering was successful.
-     */
     public function render($mode, Doku_Renderer $renderer, $data)
     {
-        if ($data === false) return false;
-        if ($data['error']) {
-            $renderer->doc .= $data['message'];
+        if ($mode !== 'xhtml') {
+            return false;
         }
-        
-        $renderer->doc .= $data['citation'];
-        $renderer->doc .= '<span class="inlineBibliography">'.$data['inlineBibliography'].'</span>';
+
+        if (isset($data['error'])) {
+            $renderer->doc .= '<span class="bibliography-error">' . hsc($data['error']) . '</span>';
+            return true;
+        }
+
+        $renderer->doc .= '<span class="bibliography-citation">' . $data['citation'];
+        if ($data['note'] !== '') {
+            $renderer->doc .= '<span class="bibliography-note">, ' . hsc($data['note']) . '</span>';
+        }
+        $renderer->doc .= '<span class="inlineBibliography">' . $data['preview'] . '</span>';
+        $renderer->doc .= '</span>';
+
         return true;
     }
-}
 
+    private function linkify(string $text): string
+    {
+        $parts = preg_split(self::URL_PATTERN, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return hsc($text);
+        }
+
+        $html = '';
+        foreach ($parts as $index => $part) {
+            if ($index % 2 === 0) {
+                $html .= hsc($part);
+                continue;
+            }
+
+            $url = hsc($part);
+            $html .= '<a href="' . $url . '" rel="noopener noreferrer">' . $url . '</a>';
+        }
+
+        return $html;
+    }
+}
