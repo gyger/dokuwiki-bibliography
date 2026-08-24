@@ -6,8 +6,8 @@
  */
 
 // menu entry for admin plugins
-$lang['menu'] = 'Manage bibliography data sources';
-$lang['admin_title'] = 'Bibliography data sources';
+$lang['menu'] = 'Bibliography';
+$lang['admin_title'] = 'Bibliography';
 
 // custom language strings for the plugin
 $lang['tab_edit']   = 'Manage sources';
