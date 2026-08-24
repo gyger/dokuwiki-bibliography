@@ -60,6 +60,16 @@ final class DataLoader
         return $class::defaultConfig();
     }
 
+    public static function startSync(int $sourceId): SyncProgress
+    {
+        return self::provider($sourceId)->startSync();
+    }
+
+    public static function stepSync(int $sourceId): SyncProgress
+    {
+        return self::provider($sourceId)->stepSync();
+    }
+
     /** @return list<array<string, mixed>> */
     public static function getDatasources(): array
     {
@@ -92,5 +102,24 @@ final class DataLoader
         } catch (\Exception) {
             return new DateTimeImmutable('@0');
         }
+    }
+
+    private static function provider(int $sourceId): DataProvider
+    {
+        $source = Library::getInstance()->source($sourceId);
+        if ($source === false) {
+            throw new InvalidArgumentException('Unknown datasource.');
+        }
+
+        $class = self::$provider_types[$source['dataprovider_type']] ?? null;
+        if ($class === null) {
+            throw new InvalidArgumentException('Unknown datasource provider.');
+        }
+
+        return new $class(
+            $source['id'],
+            $source['access_data'],
+            $source['last_modified'],
+        );
     }
 }

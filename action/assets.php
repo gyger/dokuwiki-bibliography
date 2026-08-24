@@ -8,7 +8,8 @@ class action_plugin_bibliography_assets extends ActionPlugin
 {
     private const ADMIN_ACTION = 'admin';
     private const ADMIN_PAGE = 'bibliography_datasource';
-    private const ASSET_DIR = 'lib/plugins/bibliography/vendor/jsoneditor/';
+    private const PLUGIN_DIR = 'lib/plugins/bibliography/';
+    private const ASSET_DIR = self::PLUGIN_DIR . 'vendor/jsoneditor/';
 
     public function register(EventHandler $controller): void
     {
@@ -34,6 +35,11 @@ class action_plugin_bibliography_assets extends ActionPlugin
             '_data' => '',
             'defer' => 'defer',
             'src' => $base . 'setup.js',
+        ];
+        $event->data['script'][] = [
+            '_data' => '',
+            'defer' => 'defer',
+            'src' => DOKU_BASE . self::PLUGIN_DIR . 'script/sync.js',
         ];
     }
 

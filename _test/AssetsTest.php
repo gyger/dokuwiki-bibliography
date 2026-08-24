@@ -37,6 +37,10 @@ class AssetsTest extends DokuWikiTest
         $this->assertSame($base . 'setup.css', $head['link'][1]['href']);
         $this->assertSame($base . 'jsoneditor-minimalist.min.js', $head['script'][0]['src']);
         $this->assertSame($base . 'setup.js', $head['script'][1]['src']);
+        $this->assertSame(
+            DOKU_BASE . 'lib/plugins/bibliography/script/sync.js',
+            $head['script'][2]['src'],
+        );
     }
 
     public function testEditorAssetsStayOffOtherPages(): void

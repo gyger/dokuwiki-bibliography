@@ -20,6 +20,7 @@ class LibraryTest extends DokuWikiTest
     {
         $pdo = new PDO('sqlite::memory:');
         $pdo->exec(file_get_contents(__DIR__ . '/../db/update0001.sql'));
+        $pdo->exec(file_get_contents(__DIR__ . '/../db/update0003.sql'));
 
         $reflection = new ReflectionClass(Library::class);
         $library = $reflection->newInstanceWithoutConstructor();
@@ -75,6 +76,14 @@ class LibraryTest extends DokuWikiTest
         $this->assertCount(1, $library->sources(SourceScope::Enabled));
         $this->assertSame('doe2024', $library->getEntry('doe2024', LoadMode::Local)['refKey']);
         $this->assertSame(['ABC123' => 2], $library->itemVersions(1, ['ABC123']));
+
+        $library->startSync(1, ['XYZ789', 'ABC123'], 7);
+        $this->assertSame(2, (int) $library->syncJob(1)['total']);
+        $this->assertSame(['ABC123'], $library->syncItems(1, 1));
+        $library->finishSyncItems(1, ['ABC123']);
+        $this->assertSame(1, (int) $library->syncJob(1)['processed']);
+        $library->clearSync(1);
+        $this->assertFalse($library->syncJob(1));
 
         $library->deleteItems(1, ['ABC123']);
         $this->assertFalse($library->getEntry('doe2024', LoadMode::Local));

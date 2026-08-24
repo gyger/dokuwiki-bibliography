@@ -5,6 +5,7 @@ namespace dokuwiki\plugin\bibliography\meta\data\zotero;
 use dokuwiki\plugin\bibliography\meta\data\DataProvider;
 use dokuwiki\plugin\bibliography\meta\data\Library;
 use dokuwiki\plugin\bibliography\meta\data\LoadMode;
+use dokuwiki\plugin\bibliography\meta\data\SyncProgress;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -69,23 +70,63 @@ final class ZoteroDataProvider extends DataProvider
         return Library::getInstance()->getEntry($refKey, LoadMode::Local);
     }
 
-    public function updateDatasource(): bool
+    public function startSync(): SyncProgress
     {
+        $library = Library::getInstance();
         $deleted = $this->deletedItems();
-        Library::getInstance()->deleteItems($this->sourceId, $deleted);
+        $library->deleteItems($this->sourceId, $deleted);
 
         $keys = $this->modifiedItems();
-        $version = max($this->version, $this->remoteVersion);
+        $targetVersion = max($this->version, $this->remoteVersion);
+        $library->startSync($this->sourceId, $keys, $targetVersion);
         if ($keys !== []) {
-            $version = $this->updateItems($keys);
+            return SyncProgress::running(0, count($keys));
         }
 
-        Library::getInstance()->touchSource($this->sourceId, $version);
+        return $this->finishSync(0, 0, $targetVersion);
+    }
 
-        $changed = $deleted !== [] || $version > $this->version;
-        $this->version = $version;
+    public function stepSync(): SyncProgress
+    {
+        $library = Library::getInstance();
+        $job = $library->syncJob($this->sourceId);
+        if ($job === false) {
+            throw new RuntimeException('The Zotero synchronization has not been started.');
+        }
 
-        return $changed;
+        $processed = (int) $job['processed'];
+        $total = (int) $job['total'];
+        if ($processed >= $total) {
+            return $this->finishSync($processed, $total, (int) $job['target_version']);
+        }
+
+        $keys = $library->syncItems($this->sourceId, self::BATCH_SIZE);
+        if ($keys === []) {
+            throw new RuntimeException('The Zotero synchronization queue is incomplete.');
+        }
+
+        $this->updateItems($keys);
+        $library->finishSyncItems($this->sourceId, $keys);
+        $processed += count($keys);
+        if ($processed < $total) {
+            return SyncProgress::running($processed, $total);
+        }
+
+        return $this->finishSync($processed, $total, (int) $job['target_version']);
+    }
+
+    public function updateDatasource(): bool
+    {
+        $version = $this->version;
+        $job = Library::getInstance()->syncJob($this->sourceId);
+        $progress = $job === false
+            ? $this->startSync()
+            : SyncProgress::running((int) $job['processed'], (int) $job['total']);
+        while (!$progress->isComplete()) {
+            $progress = $this->stepSync();
+        }
+
+        return $this->version > $version;
     }
 
     /** @param list<string> $keys */
@@ -212,5 +253,15 @@ final class ZoteroDataProvider extends DataProvider
                 $response->getReasonPhrase(),
             )
         );
+    }
+
+    private function finishSync(int $processed, int $total, int $version): SyncProgress
+    {
+        $library = Library::getInstance();
+        $library->touchSource($this->sourceId, $version);
+        $library->clearSync($this->sourceId);
+        $this->version = $version;
+
+        return SyncProgress::complete($processed, $total);
     }
 }

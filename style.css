@@ -40,3 +40,13 @@ div.dokuwiki span.inlineBibliography cite.bibliography-title {
 div.dokuwiki .bibliography-error {
   color: __missing__;
 }
+
+#plugin__bibliography_source_editor .bibliography-sync-controls {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 8rem;
+}
+
+#plugin__bibliography_source_editor .bibliography-sync-status {
+  font-size: 90%;
+}

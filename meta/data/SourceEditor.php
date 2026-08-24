@@ -8,6 +8,8 @@ use InvalidArgumentException;
 final class SourceEditor
 {
     private const NEW_ID = 'new';
+    private const SYNC_START = 'start';
+    private const SYNC_STEP = 'step';
 
     private Library $library;
     private $lang;
@@ -25,7 +27,7 @@ final class SourceEditor
         $form->setHiddenField('page', 'bibliography_datasource');
         $form->addHTML('<table class="inline"><thead><tr>');
 
-        foreach (['source_type', 'source_name', 'source_conf', 'source_enabled'] as $label) {
+        foreach (['source_type', 'source_name', 'source_conf', 'source_enabled', 'source_manage'] as $label) {
             $form->addHTML('<th>' . hsc($this->lang->getLang($label)) . '</th>');
         }
 
@@ -95,7 +97,9 @@ final class SourceEditor
         $html .= '<td><textarea class="bibliography-config"' . $required;
         $html .= ' name="' . $base . '[access_data]" cols="45" rows="8">';
         $html .= hsc($source['access_data']) . '</textarea></td>';
-        $html .= '<td><input type="checkbox" name="' . $base . '[enabled]" value="1"' . $checked . '></td></tr>';
+        $html .= '<td><input type="checkbox" name="' . $base . '[enabled]" value="1"' . $checked . '></td>';
+        $html .= $this->syncControl($id);
+        $html .= '</tr>';
 
         return $html;
     }
@@ -135,5 +139,37 @@ final class SourceEditor
     private function configJson(array $config): string
     {
         return json_encode($config, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+    }
+
+    private function syncControl(string $id): string
+    {
+        if ($id === self::NEW_ID) {
+            return '<td></td>';
+        }
+
+        $job = $this->library->syncJob((int) $id);
+        $mode = $job === false ? self::SYNC_START : self::SYNC_STEP;
+        $label = $job === false ? 'sync_now' : 'sync_resume';
+        $progress = 0;
+        $status = '';
+        if ($job !== false) {
+            $data = SyncProgress::running((int) $job['processed'], (int) $job['total'])->data();
+            $progress = $data['progress'];
+            $status = $job['processed'] . '/' . $job['total'];
+        }
+
+        $html = '<td><div class="bibliography-sync-controls">';
+        $html .= '<button type="button" class="bibliography-sync" data-source="' . hsc($id) . '"';
+        foreach (['start' => 'sync_now', 'resume' => 'sync_resume', 'syncing' => 'sync_running',
+                     'complete' => 'sync_complete', 'failed' => 'sync_failed'] as $attribute => $lang) {
+            $html .= ' data-' . $attribute . '="' . hsc($this->lang->getLang($lang)) . '"';
+        }
+        $html .= ' data-mode="' . $mode . '">' . hsc($this->lang->getLang($label)) . '</button>';
+        $html .= '<progress max="100" value="' . $progress . '"' . ($job === false ? ' hidden' : '') . '>';
+        $html .= $progress . '%</progress>';
+        $html .= '<span class="bibliography-sync-status" aria-live="polite">' . hsc($status) . '</span>';
+        $html .= '</div></td>';
+
+        return $html;
     }
 }

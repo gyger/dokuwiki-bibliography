@@ -6,6 +6,8 @@ use dokuwiki\plugin\bibliography\meta\BibliographyException;
 
 final class Library
 {
+    private const QUEUE_INSERT_SIZE = 400;
+
     private const ITEM_COLUMNS = [
         'refKey',
         'datasource_id',
@@ -76,6 +78,20 @@ final class Library
         return $sources;
     }
 
+    /** @return array<string, mixed>|false */
+    public function source(int $id): array|false
+    {
+        $result = $this->sqlite->query(
+            'SELECT id, source_name, dataprovider_type, enabled, access_data, last_modified, last_updated '
+            . 'FROM datasources WHERE id = ?',
+            [$id],
+        );
+        $source = $this->sqlite->res2row($result);
+        $this->sqlite->res_close($result);
+
+        return $source;
+    }
+
     /** @param array<string, mixed> $source */
     public function saveSource(?int $id, array $source): void
     {
@@ -104,14 +120,113 @@ final class Library
         if ($result === false) {
             throw new BibliographyException('source save');
         }
+
+        if ($id !== null) {
+            $this->clearSync($id);
+        }
     }
 
     public function touchSource(int $id, int $version): void
     {
-        $this->sqlite->query(
+        $result = $this->sqlite->query(
             'UPDATE datasources SET last_modified = ?, last_updated = ? WHERE id = ?',
             [$version, date(DATE_ATOM), $id],
         );
+        if ($result === false) {
+            throw new BibliographyException('source save');
+        }
+    }
+
+    /** @param list<string> $keys */
+    public function startSync(int $sourceId, array $keys, int $targetVersion): void
+    {
+        $keys = array_values(array_unique($keys));
+        $this->sqlite->query('DELETE FROM sync_queue WHERE source_id = ?', [$sourceId]);
+        $this->sqlite->query('DELETE FROM sync_jobs WHERE source_id = ?', [$sourceId]);
+
+        // Insert bounded chunks to stay below SQLite's parameter limit.
+        foreach (array_chunk($keys, self::QUEUE_INSERT_SIZE) as $chunk) {
+            $values = [];
+            foreach ($chunk as $key) {
+                $values[] = $sourceId;
+                $values[] = $key;
+            }
+
+            $placeholders = implode(',', array_fill(0, count($chunk), '(?, ?)'));
+            $result = $this->sqlite->query(
+                'INSERT INTO sync_queue (source_id, item_key) VALUES ' . $placeholders,
+                $values,
+            );
+            if ($result === false) {
+                throw new BibliographyException('sync plan');
+            }
+        }
+
+        $result = $this->sqlite->query(
+            'INSERT INTO sync_jobs (source_id, target_version, total, processed, started_at) '
+            . 'VALUES (?, ?, ?, 0, ?)',
+            [$sourceId, $targetVersion, count($keys), date(DATE_ATOM)],
+        );
+        if ($result === false) {
+            throw new BibliographyException('sync plan');
+        }
+    }
+
+    /** @return array<string, mixed>|false */
+    public function syncJob(int $sourceId): array|false
+    {
+        $result = $this->sqlite->query(
+            'SELECT source_id, target_version, total, processed, started_at FROM sync_jobs WHERE source_id = ?',
+            [$sourceId],
+        );
+        $job = $this->sqlite->res2row($result);
+        $this->sqlite->res_close($result);
+
+        return $job;
+    }
+
+    /** @return list<string> */
+    public function syncItems(int $sourceId, int $limit): array
+    {
+        $result = $this->sqlite->query(
+            'SELECT item_key FROM sync_queue WHERE source_id = ? ORDER BY item_key LIMIT ?',
+            [$sourceId, $limit],
+        );
+        $rows = $this->sqlite->res2arr($result);
+        $this->sqlite->res_close($result);
+
+        return array_column($rows, 'item_key');
+    }
+
+    /** @param list<string> $keys */
+    public function finishSyncItems(int $sourceId, array $keys): void
+    {
+        if ($keys === []) {
+            return;
+        }
+
+        $result = $this->sqlite->query(
+            'DELETE FROM sync_queue WHERE source_id = ? AND item_key IN ('
+            . $this->sqlite->quote_and_join($keys, ',') . ')',
+            [$sourceId],
+        );
+        if ($result === false) {
+            throw new BibliographyException('sync plan');
+        }
+
+        $result = $this->sqlite->query(
+            'UPDATE sync_jobs SET processed = processed + ? WHERE source_id = ?',
+            [count($keys), $sourceId],
+        );
+        if ($result === false) {
+            throw new BibliographyException('sync plan');
+        }
+    }
+
+    public function clearSync(int $sourceId): void
+    {
+        $this->sqlite->query('DELETE FROM sync_queue WHERE source_id = ?', [$sourceId]);
+        $this->sqlite->query('DELETE FROM sync_jobs WHERE source_id = ?', [$sourceId]);
     }
 
     /**
@@ -161,9 +276,12 @@ final class Library
         $keys = implode(',', array_keys($item));
         $placeholders = implode(',', array_fill(0, count($item), '?'));
 
-        $this->sqlite->query(
+        $result = $this->sqlite->query(
             "INSERT OR REPLACE INTO items ($keys) VALUES ($placeholders)",
             array_values($item),
         );
+        if ($result === false) {
+            throw new BibliographyException('item save');
+        }
     }
 }

@@ -17,8 +17,8 @@ composer install --no-dev --classmap-authoritative
 
 ## Configure
 
-Open **Admin → Manage bibliography data sources**. Add a read-only Zotero
-API key and library details as JSON:
+Open **Admin → Bibliography**. Add a read-only Zotero API key and library
+details:
 
 ```json
 {
@@ -30,7 +30,8 @@ API key and library details as JSON:
 ```
 
 Omit `collection_id` to use the whole library. Pin Better BibTeX citation
-keys before citing items.
+keys before citing items. Save the source, then select **Sync now**. Large
+imports run in batches and can be resumed after interruption.
 
 ## Use
 
