@@ -85,6 +85,7 @@ final class DataLoader
     }
 
     /** @deprecated Use getDatasources(). */
+    // phpcs:ignore PSR1.Methods.CamelCapsMethodName.NotCamelCaps -- backward compatibility
     public static function get_datasources(): array
     {
         return self::getDatasources();

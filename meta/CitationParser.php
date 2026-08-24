@@ -27,6 +27,6 @@ final class CitationParser
     /** @return list<string> */
     private function keys(string $value): array
     {
-        return array_map('trim', explode(',', $value));
+        return array_map(trim(...), explode(',', $value));
     }
 }

@@ -12,7 +12,7 @@ final class SourceEditor
     private const SYNC_STEP = 'step';
     private const SYNC_RESET = 'reset';
 
-    private Library $library;
+    private readonly Library $library;
     private $lang;
 
     public function __construct()
@@ -181,8 +181,10 @@ final class SourceEditor
 
         $html = '<div class="bibliography-sync-controls">';
         $html .= '<button type="button" class="bibliography-sync" data-source="' . hsc($id) . '"';
-        foreach (['start' => 'sync_now', 'resume' => 'sync_resume', 'syncing' => 'sync_running',
-                     'complete' => 'sync_complete', 'failed' => 'sync_failed'] as $attribute => $lang) {
+        foreach (
+            ['start' => 'sync_now', 'resume' => 'sync_resume', 'syncing' => 'sync_running',
+                     'complete' => 'sync_complete', 'failed' => 'sync_failed'] as $attribute => $lang
+        ) {
             $html .= ' data-' . $attribute . '="' . hsc($this->lang->getLang($lang)) . '"';
         }
         $html .= ' data-mode="' . $mode . '">' . hsc($this->lang->getLang($label)) . '</button>';

@@ -2,7 +2,7 @@
 
 namespace dokuwiki\plugin\bibliography\meta\data;
 
-final class SyncProgress
+final readonly class SyncProgress
 {
     private function __construct(
         private int $processed,

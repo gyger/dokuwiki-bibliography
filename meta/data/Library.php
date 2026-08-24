@@ -23,7 +23,7 @@ final class Library
 
     public static function getInstance(): self
     {
-        if (self::$instance === null) {
+        if (!self::$instance instanceof \dokuwiki\plugin\bibliography\meta\data\Library) {
             self::$instance = new self();
         }
 
@@ -56,7 +56,7 @@ final class Library
             return $entry;
         }
 
-        if ($this->loader === null) {
+        if (!$this->loader instanceof DataLoader) {
             $helper = plugin_load('helper', 'bibliography_config');
             $this->loader = new DataLoader($helper->getConf('backup-time'));
         }

@@ -2,12 +2,12 @@
 
 namespace dokuwiki\plugin\bibliography\meta;
 
-final class Citation
+final readonly class Citation
 {
     /** @param list<string> $keys */
     public function __construct(
-        private readonly array $keys,
-        private readonly string $note,
+        private array $keys,
+        private string $note,
     ) {
     }
 

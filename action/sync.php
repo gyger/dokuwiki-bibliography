@@ -1,5 +1,6 @@
 <?php
 
+use dokuwiki\plugin\bibliography\meta\data\SyncProgress;
 use dokuwiki\Extension\ActionPlugin;
 use dokuwiki\Extension\Event;
 use dokuwiki\Extension\EventHandler;
@@ -51,7 +52,7 @@ class action_plugin_bibliography_sync extends ActionPlugin
         }
     }
 
-    private function run(): \dokuwiki\plugin\bibliography\meta\data\SyncProgress
+    private function run(): SyncProgress
     {
         global $INPUT;
 

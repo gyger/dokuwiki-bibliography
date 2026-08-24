@@ -2,6 +2,7 @@
 
 namespace dokuwiki\plugin\bibliography\meta;
 
+use dokuwiki\plugin\bibliography\meta\data\Library;
 use RuntimeException;
 use Seboettg\CiteProc\CiteProc;
 use Seboettg\CiteProc\StyleSheet;
@@ -13,8 +14,8 @@ final class Bibliography
     private const LOCALE = 'en-US';
 
     private $library;
-    private CiteProc $citeproc;
-    private string $css;
+    private readonly CiteProc $citeproc;
+    private readonly string $css;
     private array $citedKeys = [];
     private array $citedCsl = [];
 
@@ -40,7 +41,7 @@ final class Bibliography
         }
         require_once $autoload;
 
-        $this->library = data\Library::getInstance();
+        $this->library = Library::getInstance();
         $style = StyleSheet::loadStyleSheet($stylesheet);
         $this->citeproc = new CiteProc($style, self::LOCALE, $this->markup());
         $this->css = $this->citeproc->renderCssStyles();

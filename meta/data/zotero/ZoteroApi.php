@@ -14,7 +14,7 @@ final class ZoteroApi
 
     public string|false|null $response = null;
 
-    private DokuHTTPClient $client;
+    private readonly DokuHTTPClient $client;
     private ?string $path = null;
     private string $format = self::DEFAULT_FORMAT;
     private int $timeout = self::DEFAULT_TIMEOUT;

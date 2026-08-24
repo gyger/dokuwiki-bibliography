@@ -18,13 +18,13 @@ final class ZoteroDataProvider extends DataProvider
 
     public static $provider_name = 'Zotero';
 
-    private int $sourceId;
+    private readonly int $sourceId;
     private int $version;
 
-    private ZoteroApi $api;
-    private int $libraryId = 0;
-    private bool $isGroup = false;
-    private ?string $collectionId = null;
+    private readonly ZoteroApi $api;
+    private readonly int $libraryId;
+    private readonly bool $isGroup;
+    private readonly ?string $collectionId;
     private int $remoteVersion = 0;
 
     /** @return array<string, mixed> */
@@ -205,7 +205,7 @@ final class ZoteroDataProvider extends DataProvider
             throw new RuntimeException('Zotero returned an invalid deletion response.');
         }
 
-        return array_values(array_filter($deleted['items'] ?? [], 'is_string'));
+        return array_values(array_filter($deleted['items'] ?? [], is_string(...)));
     }
 
     private function libraryCall(): ZoteroApi
@@ -273,6 +273,7 @@ final class ZoteroDataProvider extends DataProvider
         $library = Library::getInstance();
         $library->touchSource($this->sourceId, $version);
         $library->clearSync($this->sourceId);
+
         $this->version = $version;
 
         return SyncProgress::complete($processed, $total);
