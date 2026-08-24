@@ -25,7 +25,7 @@ div.dokuwiki .bibliography-citation:focus-within span.inlineBibliography {
   display: block;
   max-width: 45rem;
   position: absolute;
-  width: min(90vw, 45rem);
+  width: 90vw;
   z-index: 99;
 }
 
