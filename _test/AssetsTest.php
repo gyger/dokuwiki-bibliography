@@ -11,6 +11,8 @@ use dokuwiki\Extension\Event;
  */
 class AssetsTest extends DokuWikiTest
 {
+    protected $pluginsEnabled = ['bibliography'];
+
     private const ADMIN_PAGE = 'bibliography_datasource';
     private const ASSET_DIR = 'lib/plugins/bibliography/vendor/jsoneditor/';
 

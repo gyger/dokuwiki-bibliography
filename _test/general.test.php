@@ -1,4 +1,7 @@
 <?php
+
+use dokuwiki\MailUtils;
+
 /**
  * General tests for the bibliography plugin
  *
@@ -33,7 +36,7 @@ class general_plugin_bibliography_test extends DokuWikiTest
 
         $this->assertEquals('bibliography', $info['base']);
         $this->assertMatchesRegularExpression('/^https?:\/\//', $info['url']);
-        $this->assertTrue(mail_isvalid($info['email']));
+        $this->assertTrue(MailUtils::isValid($info['email']));
         $this->assertMatchesRegularExpression('/^\d\d\d\d-\d\d-\d\d$/', $info['date']);
         $this->assertTrue(false !== strtotime($info['date']));
     }

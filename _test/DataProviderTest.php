@@ -71,6 +71,8 @@ final class SyncProvider extends DataProvider
  */
 class DataProviderTest extends DokuWikiTest
 {
+    protected $pluginsEnabled = ['bibliography'];
+
     public function testZoteroDefaultConfig(): void
     {
         $this->assertSame([
