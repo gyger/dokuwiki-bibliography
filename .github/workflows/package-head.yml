@@ -1,0 +1,67 @@
+name: Package HEAD
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: package-head
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: intl, mbstring, simplexml
+          coverage: none
+
+      - name: Build archive
+        shell: bash
+        run: |
+          mkdir -p build/bibliography
+          git archive HEAD | tar -x -C build/bibliography
+          composer install \
+            --working-dir=build/bibliography \
+            --no-dev \
+            --no-interaction \
+            --no-progress \
+            --classmap-authoritative
+          cd build
+          zip -qr ../bibliography-head.zip bibliography
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bibliography-head
+          path: bibliography-head.zip
+          if-no-files-found: error
+
+      - name: Update rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          git tag --force head "$GITHUB_SHA"
+          git push origin refs/tags/head --force
+
+          if ! gh release view head >/dev/null 2>&1; then
+            gh release create head \
+              --prerelease \
+              --title "HEAD" \
+              --notes "Current master build with production dependencies."
+          fi
+
+          gh release upload head bibliography-head.zip --clobber

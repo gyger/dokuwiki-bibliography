@@ -16,7 +16,11 @@ Render CSL citations and bibliographies from a Zotero library.
 - DokuWiki [SQLite plugin](https://www.dokuwiki.org/plugin:sqlite)
 - Zotero
 
-Install PHP dependencies inside `lib/plugins/bibliography`:
+Download `bibliography-head.zip` from the rolling HEAD release and extract it
+to `lib/plugins/`. The archive includes production dependencies.
+
+For a source checkout, install dependencies inside
+`lib/plugins/bibliography`:
 
 ```sh
 composer install --no-dev --classmap-authoritative
