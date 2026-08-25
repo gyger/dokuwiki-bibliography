@@ -101,6 +101,9 @@ final class Bibliography
             return null;
         }
 
+        // Qualified keys must match CiteProc's citation identifier.
+        $item->id = $key;
+
         $this->citedKeys[] = $key;
         $this->citedCsl[] = $item;
 

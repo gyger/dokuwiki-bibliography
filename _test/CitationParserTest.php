@@ -26,6 +26,7 @@ class CitationParserTest extends DokuWikiTest
             'legacy' => ['[(doe2024>>p. 7)]', ['doe2024'], 'p. 7'],
             'latex' => ['\\cite[pp. 7-9]{doe2024}', ['doe2024'], 'pp. 7-9'],
             'multiple' => ['\\cite{doe2024,roe2025}', ['doe2024', 'roe2025'], ''],
+            'qualified' => ['\\cite{archive::doe2024}', ['archive::doe2024'], ''],
         ];
     }
 

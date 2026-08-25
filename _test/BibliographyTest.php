@@ -21,6 +21,12 @@ class BibliographyTest extends DokuWikiTest
         $entries = [
             'doe2024' => ['id' => 'doe2024', 'type' => 'book', 'title' => 'First', 'author' => [['family' => 'Doe']]],
             'roe2025' => ['id' => 'roe2025', 'type' => 'book', 'title' => 'Second', 'author' => [['family' => 'Roe']]],
+            'archive::doe2024' => [
+                'id' => 'doe2024',
+                'type' => 'book',
+                'title' => 'Qualified',
+                'author' => [['family' => 'Smith']],
+            ],
         ];
 
         $reflection = new ReflectionClass(Bibliography::class);
@@ -48,5 +54,9 @@ class BibliographyTest extends DokuWikiTest
         $this->assertNotNull($result);
         $this->assertStringContainsString('Doe', $result['citation']);
         $this->assertStringContainsString('Roe', $result['citation']);
+
+        $qualified = $bibliography->cite(['archive::doe2024']);
+        $this->assertNotNull($qualified);
+        $this->assertStringContainsString('Smith', $qualified['citation']);
     }
 }

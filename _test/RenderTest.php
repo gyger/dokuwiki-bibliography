@@ -60,6 +60,11 @@ class RenderTest extends DokuWikiTest
     {
         $pdo = new PDO('sqlite::memory:');
         $pdo->exec(file_get_contents(__DIR__ . '/../db/update0001.sql'));
+        $pdo->exec(file_get_contents(__DIR__ . '/../db/update0004.sql'));
+        $pdo->exec(
+            "INSERT INTO datasources (source_name, dataprovider_type, enabled, sort_order) "
+            . "VALUES ('main', 'zotero', 1, 1)"
+        );
 
         $reflection = new ReflectionClass(Library::class);
         $library = $reflection->newInstanceWithoutConstructor();

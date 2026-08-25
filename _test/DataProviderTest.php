@@ -169,6 +169,12 @@ class DataProviderTest extends DokuWikiTest
     public function testStoresNativeCitationKey(): void
     {
         $library = $this->library();
+        $library->saveSource(null, [
+            'source_name' => 'test',
+            'dataprovider_type' => 'zotero',
+            'access_data' => '{}',
+            'enabled' => 1,
+        ]);
         $instance = (new ReflectionClass(Library::class))->getProperty('instance');
         $previousInstance = $instance->getValue();
         $instance->setValue(null, $library);
@@ -198,6 +204,7 @@ class DataProviderTest extends DokuWikiTest
     {
         $pdo = new PDO('sqlite::memory:');
         $pdo->exec(file_get_contents(__DIR__ . '/../db/update0001.sql'));
+        $pdo->exec(file_get_contents(__DIR__ . '/../db/update0004.sql'));
         $pdo->exec(file_get_contents(__DIR__ . '/../db/update0003.sql'));
 
         $reflection = new ReflectionClass(Library::class);

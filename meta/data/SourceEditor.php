@@ -34,8 +34,17 @@ final class SourceEditor
         }
 
         $form->addHTML('</tr></thead><tbody>');
-        foreach (DataLoader::getDatasources() as $source) {
-            $form->addHTML($this->row((string) $source['id'], $source));
+        $sources = DataLoader::getDatasources();
+        foreach ($sources as $index => $source) {
+            $moves = [];
+            if ($index > 0) {
+                $moves[] = SourceMove::Up;
+            }
+            if ($index < count($sources) - 1) {
+                $moves[] = SourceMove::Down;
+            }
+
+            $form->addHTML($this->row((string) $source['id'], $source, $moves));
         }
 
         $provider = DataLoader::providerTypes()[0];
@@ -49,6 +58,11 @@ final class SourceEditor
         $form->addButton('bibliography_save', $this->lang->getLang('save_sources'));
 
         return $form->toHTML();
+    }
+
+    public function move(int $id, SourceMove $move): void
+    {
+        $this->library->moveSource($id, $move);
     }
 
     public function getSyncEditor(): string
@@ -102,7 +116,7 @@ final class SourceEditor
     }
 
     /** @param array<string, mixed> $source */
-    private function row(string $id, array $source): string
+    private function row(string $id, array $source, array $moves = []): string
     {
         $base = 'source[' . hsc($id) . ']';
         $required = $id === self::NEW_ID ? '' : ' required';
@@ -121,9 +135,18 @@ final class SourceEditor
         $html .= '<td><input' . $required . ' type="text" name="' . $base . '[source_name]" value="';
         $html .= hsc($source['source_name']) . '"></td>';
         $html .= '<td><textarea class="bibliography-config"' . $required;
-        $html .= ' name="' . $base . '[access_data]" cols="45" rows="8">';
+        $html .= ' name="' . $base . '[access_data]" cols="45" rows="5">';
         $html .= hsc($source['access_data']) . '</textarea></td>';
-        $html .= '<td><input type="checkbox" name="' . $base . '[enabled]" value="1"' . $checked . '></td>';
+        $html .= '<td class="bibliography-source-order">';
+        $html .= '<input type="checkbox" name="' . $base . '[enabled]" value="1"' . $checked . '>';
+        foreach ($moves as $move) {
+            $label = $move === SourceMove::Up ? 'source_up' : 'source_down';
+            $html .= '<button type="submit" name="bibliography_move" value="';
+            $html .= hsc($id . ':' . $move->name) . '" title="' . hsc($this->lang->getLang($label)) . '">';
+            $html .= $move === SourceMove::Up ? '↑' : '↓';
+            $html .= '</button>';
+        }
+        $html .= '</td>';
         $html .= '</tr>';
 
         return $html;

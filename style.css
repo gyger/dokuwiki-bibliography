@@ -67,3 +67,11 @@ div.dokuwiki .bibliography-error {
   font-size: 90%;
   justify-self: start;
 }
+
+#plugin__bibliography_source_editor .bibliography-source-order {
+  white-space: nowrap;
+}
+
+#plugin__bibliography_source_editor .bibliography-source-order button {
+  margin-left: 0.75em;
+}

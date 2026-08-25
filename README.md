@@ -53,6 +53,12 @@ Several sources agree. \cite[pp. 7-9]{doe2024,roe2025}
 \bibliography{}
 ```
 
+Source order resolves shared keys. Use `source_name::refKey` to select a source:
+
+```text
+\cite{archive::doe2024}
+```
+
 The legacy `[(doe2024>>p. 7)]` syntax remains supported.
 
 ## Development

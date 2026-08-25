@@ -45,9 +45,15 @@ final class Library
     /** @return array<string, mixed>|false */
     public function getEntry(string $key, LoadMode $mode = LoadMode::Remote): array|false
     {
+        [$source, $refKey] = $this->splitKey($key);
+        $where = $source === null ? '' : ' AND datasources.source_name = ?';
+        $parameters = $source === null ? [$refKey] : [$refKey, $source];
         $result = $this->sqlite->query(
-            'SELECT id, refKey, datasource_id, csl FROM items WHERE refKey = ?',
-            $key,
+            'SELECT items.id, items.refKey, items.datasource_id, items.csl FROM items '
+            . 'INNER JOIN datasources ON datasources.id = items.datasource_id '
+            . 'WHERE items.refKey = ? AND datasources.enabled = 1' . $where
+            . ' ORDER BY datasources.sort_order, datasources.id, items.id LIMIT 1',
+            $parameters,
         );
         $entry = $this->sqlite->res2row($result);
         $this->sqlite->res_close($result);
@@ -69,8 +75,8 @@ final class Library
     {
         $where = $scope === SourceScope::Enabled ? ' WHERE enabled = 1' : '';
         $result = $this->sqlite->query(
-            'SELECT id, source_name, dataprovider_type, enabled, access_data, last_modified, last_updated '
-            . 'FROM datasources' . $where . ' ORDER BY source_name'
+            'SELECT id, source_name, dataprovider_type, enabled, access_data, last_modified, last_updated, sort_order '
+            . 'FROM datasources' . $where . ' ORDER BY sort_order, id'
         );
         $sources = $this->sqlite->res2arr($result);
         $this->sqlite->res_close($result);
@@ -82,7 +88,7 @@ final class Library
     public function source(int $id): array|false
     {
         $result = $this->sqlite->query(
-            'SELECT id, source_name, dataprovider_type, enabled, access_data, last_modified, last_updated '
+            'SELECT id, source_name, dataprovider_type, enabled, access_data, last_modified, last_updated, sort_order '
             . 'FROM datasources WHERE id = ?',
             [$id],
         );
@@ -104,8 +110,8 @@ final class Library
 
         if ($id === null) {
             $result = $this->sqlite->query(
-                'INSERT INTO datasources (source_name, dataprovider_type, access_data, enabled) '
-                . 'VALUES (?, ?, ?, ?)',
+                'INSERT INTO datasources (source_name, dataprovider_type, access_data, enabled, sort_order) '
+                . 'VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM datasources))',
                 $values,
             );
         } else {
@@ -124,6 +130,32 @@ final class Library
         if ($id !== null) {
             $this->clearSync($id);
         }
+    }
+
+    public function moveSource(int $id, SourceMove $move): void
+    {
+        $sources = $this->sources(SourceScope::All);
+        $index = array_search($id, array_map(static fn(array $source): int => (int) $source['id'], $sources), true);
+        if ($index === false) {
+            return;
+        }
+
+        $target = $index + $move->value;
+        if (!isset($sources[$target])) {
+            return;
+        }
+
+        $this->sqlite->query(
+            'UPDATE datasources SET sort_order = CASE id WHEN ? THEN ? WHEN ? THEN ? END WHERE id IN (?, ?)',
+            [
+                $id,
+                $sources[$target]['sort_order'],
+                $sources[$target]['id'],
+                $sources[$index]['sort_order'],
+                $id,
+                $sources[$target]['id'],
+            ],
+        );
     }
 
     public function touchSource(int $id, int $version): void
@@ -301,16 +333,31 @@ final class Library
     /** @param array<string, mixed> $item */
     public function storeItem(array $item): void
     {
+        $item += ['refKey' => null, 'csl' => null];
         $item = array_intersect_key($item, array_flip(self::ITEM_COLUMNS));
         $keys = implode(',', array_keys($item));
         $placeholders = implode(',', array_fill(0, count($item), '?'));
 
+        $updates = array_diff(array_keys($item), ['datasource_id', 'datasource_item_id']);
+        $assignments = implode(',', array_map(static fn(string $key): string => "$key = excluded.$key", $updates));
         $result = $this->sqlite->query(
-            "INSERT OR REPLACE INTO items ($keys) VALUES ($placeholders)",
+            "INSERT INTO items ($keys) VALUES ($placeholders) "
+            . "ON CONFLICT(datasource_id, datasource_item_id) DO UPDATE SET $assignments",
             array_values($item),
         );
         if ($result === false) {
             throw new BibliographyException('item save');
         }
+    }
+
+    /** @return array{string|null, string} */
+    private function splitKey(string $key): array
+    {
+        $parts = explode('::', $key, 2);
+        if (count($parts) === 1) {
+            return [null, $key];
+        }
+
+        return [$parts[0], $parts[1]];
     }
 }

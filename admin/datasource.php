@@ -2,6 +2,7 @@
 
 use dokuwiki\Extension\AdminPlugin;
 use dokuwiki\plugin\bibliography\meta\data\SourceEditor;
+use dokuwiki\plugin\bibliography\meta\data\SourceMove;
 
 class admin_plugin_bibliography_datasource extends AdminPlugin
 {
@@ -17,7 +18,9 @@ class admin_plugin_bibliography_datasource extends AdminPlugin
     {
         global $INPUT;
 
-        if (!$INPUT->post->has('bibliography_save')) {
+        $save = $INPUT->post->has('bibliography_save');
+        $move = $INPUT->post->str('bibliography_move');
+        if (!$save && $move === '') {
             return;
         }
 
@@ -27,11 +30,32 @@ class admin_plugin_bibliography_datasource extends AdminPlugin
         }
 
         try {
-            (new SourceEditor())->save($INPUT->post->arr('source'));
+            $editor = new SourceEditor();
+            if ($move !== '') {
+                $this->move($editor, $move);
+                return;
+            }
+
+            $editor->save($INPUT->post->arr('source'));
             msg($this->getLang('sources_saved'), 1);
         } catch (Throwable $error) {
             msg(hsc($error->getMessage()), -1);
         }
+    }
+
+    private function move(SourceEditor $editor, string $value): void
+    {
+        [$id, $direction] = array_pad(explode(':', $value, 2), 2, '');
+        if (!ctype_digit($id)) {
+            throw new InvalidArgumentException($this->getLang('invalid_source'));
+        }
+
+        $move = SourceMove::tryFromName($direction);
+        if (!$move instanceof SourceMove) {
+            throw new InvalidArgumentException($this->getLang('invalid_source_order'));
+        }
+
+        $editor->move((int) $id, $move);
     }
 
     public function html(): void
