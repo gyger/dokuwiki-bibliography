@@ -65,6 +65,15 @@ Source order resolves shared keys. Use `source_name::refKey` to select a source:
 
 The legacy `[(doe2024>>p. 7)]` syntax remains supported.
 
+### Imagebox captions
+
+Imagebox does not recognize captions containing the `}` used by `\cite`.
+Use the brace-free legacy syntax inside an imagebox:
+
+```text
+[{{example.png?360|Caption text. [(doe2024>>Fig. 1)]}}]
+```
+
 ## Development
 
 The official DokuWiki workflow checks current stable and development releases.
